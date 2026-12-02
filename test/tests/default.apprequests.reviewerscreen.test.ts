@@ -142,6 +142,20 @@ test.describe.serial('Reviewer screen panels follow the program\'s reviewSection
     await expect(notice).toContainText('Nothing to review for Adopt a Dog')
     await expect(notice).toContainText('There are no remaining questions to answer for this program.')
   })
+
+  // last in this serial block because it answers the reviewer question the layout tests above expect unanswered
+  test('Reviewer - a prompt save that changes the program status announces the old and new status', async ({ reviewerPage }) => {
+    await reviewerPage.goto(`/requests/${appRequestId}/approve/${programKey}`)
+    const reviewerPanel = reviewerPage.locator('.panel').filter({ has: reviewerPage.locator('.panel-header', { hasText: 'Reviewer Questions' }) })
+    const niceness = reviewerPanel.locator('dd[role="group"]')
+    await expect(niceness).toBeVisible()
+
+    await niceness.getByText('Yes', { exact: true }).click()
+    await expect(reviewerPage.getByText('Program updated. Status changed from Pending to Approved')).toBeVisible()
+
+    await niceness.getByText('No', { exact: true }).click()
+    await expect(reviewerPage.getByText('Program updated. Status changed from Approved to Ineligible')).toBeVisible()
+  })
 })
 
 /**

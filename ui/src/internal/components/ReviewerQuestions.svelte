@@ -5,13 +5,14 @@
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import SidePanelOpenFilled from 'carbon-icons-svelte/lib/SidePanelOpenFilled.svelte'
   import { enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, translateMutations, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
-  import { isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, PromptSaveQueue, type BasicRequestData } from '$internal'
+  import { isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
   import { FormInlineNotification, Panel, PanelFormDialog, TagSet } from '@txstate-mws/carbon-svelte'
   import { Tooltip } from 'carbon-components-svelte'
   import { uiRegistry } from '$local';
   import { Button } from 'carbon-components-svelte'
   import type { PageData } from '../../routes/requests/[id]/approve/[programKey]/$types'
   import { invalidate, invalidateAll } from '$app/navigation'
+  import { tick } from 'svelte'
   import Review from "carbon-icons-svelte/lib/Review.svelte";
   import DelayedSkeleton from '$internal/components/DelayedSkeleton.svelte';
   import WarningIconYellow from './WarningIconYellow.svelte';
@@ -135,9 +136,36 @@
     }
   }
 
+  let knownStatusLabels = new Map<string, string>()
+  let knownStatusAppRequestId: string | undefined
+  // prompt-save refreshes in flight. A counter because inline autosaves can overlap.
+  let announceStatusChanges = 0
+  $: trackStatusLabels(basicRequestData, appRequest.id)
+  function trackStatusLabels (requestData: BasicRequestData | undefined, appRequestId: string) {
+    if (!requestData) return
+    const sameRequest = knownStatusAppRequestId === appRequestId
+    const labels = new Map<string, string>()
+    for (const app of requestData.applications) {
+      const label = getApplicationStatusInfo(app.status, requestData.phase, requestData.closedAt)[0].label
+      labels.set(app.id, label)
+      const previous = knownStatusLabels.get(app.id)
+      if (sameRequest && announceStatusChanges > 0 && previous != null && previous !== label) {
+        toasts.add({ type: 'info', title: app.navTitle, message: `Program updated. Status changed from ${previous} to ${label}` })
+      }
+    }
+    knownStatusLabels = labels
+    knownStatusAppRequestId = appRequestId
+  }
+
   async function refreshReviewData () {
-    // Scoped instead of invalidateAll()
-    await Promise.all([invalidate('request:approve'), invalidate('request:id')])
+    announceStatusChanges++
+    try {
+      // Scoped instead of invalidateAll()
+      await Promise.all([invalidate('request:approve'), invalidate('request:id')])
+      await tick()
+    } finally {
+      announceStatusChanges--
+    }
   }
 
     async function appRequestPhaseChange (action: PhaseChangeMutations) {

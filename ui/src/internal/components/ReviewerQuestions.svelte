@@ -569,8 +569,19 @@
   .prompts dt.isReviewerQuestion, .prompts dd.isReviewerQuestion {
     background-color: var(--background-cool-light);
   }
-  .prompts dt.isReviewerQuestion:not(.disabled), .prompts dd.isReviewerQuestion:not(.disabled) {
+  .prompts dt.isReviewerQuestion:not(.disabled):not(.large), .prompts dd.isReviewerQuestion:not(.disabled) {
     border-bottom-color: var(--cds-ui-04, #8d8d8d);
+  }
+  .prompts dd.large.isReviewerQuestion:not(.disabled):has(> :global(.prompt-display-grid))::after,
+  .prompts dd.large.isReviewerQuestion:not(.disabled):has(> .display-wrap > :global(.prompt-display-grid))::after,
+  .prompts dd.large.isReviewerQuestion:not(.disabled):has(> :global(form > .prompt-display-grid))::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-bottom: 1px solid var(--cds-ui-04, #8d8d8d);
+    pointer-events: none;
   }
   .prompts dt.isReviewerQuestion.disabled, .prompts dd.isReviewerQuestion.disabled {
     background-color: #f2f2f2;

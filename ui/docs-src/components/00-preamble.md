@@ -347,6 +347,8 @@ When a prompt collects several question/answer pairs that should each read as it
 review screens, make `PromptDisplayGrid` the **root element** of the display component and register
 the prompt with `displayMode: 'large'`. The surrounding screens hand it their column tracks via CSS
 subgrid, so its rows are indistinguishable from real prompt rows and wrap at the same breakpoints.
+On the reviewer screen's reviewer questions, the rows of one prompt are separated by the lighter
+line and a darker line marks the end of the prompt.
 Root element matters - wrap it in a `<div>` and the subgrid handoff silently stops working.
 
 ```svelte

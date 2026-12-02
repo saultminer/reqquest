@@ -381,6 +381,8 @@ When a prompt collects several question/answer pairs that should each read as it
 review screens, make `PromptDisplayGrid` the **root element** of the display component and register
 the prompt with `displayMode: 'large'`. The surrounding screens hand it their column tracks via CSS
 subgrid, so its rows are indistinguishable from real prompt rows and wrap at the same breakpoints.
+On the reviewer screen's reviewer questions, the rows of one prompt are separated by the lighter
+line and a darker line marks the end of the prompt.
 Root element matters - wrap it in a `<div>` and the subgrid handoff silently stops working.
 
 ```svelte
@@ -567,7 +569,7 @@ Import: `import { InfoCard } from '@reqquest/ui'`
 
 ### PromptDisplayGrid
 
-> Lays out a prompt's display data as challenge/response rows that align with the surrounding prompt list, for prompts that collect several question/answer pairs in a single form but should read as individual rows on the review screens. Rows take on the same padding and border treatment as the prompt rows around them, so each challenge/response is indistinguishable from a standalone prompt. Place this as the root element of a `displayComponent` and register the prompt with `displayMode: 'large'`. The full-width answer area becomes a subgrid of the prompt list, so rows share the exact column tracks of the real prompt rows around them and wrap at the same breakpoints. Fill it with `PromptDisplayRow` children; pass `full` on a row to span the entire width. It may also be the root element of a `formComponent` registered with `formMode: 'large'`: the reviewer screen's inline edit form is bridged into the same subgrid, so rows of field inputs align with the prompt rows too. Rendered anywhere without a prompt list around it (the edit modal, applicant pages), the grid falls back to laying out its own two columns.
+> Lays out a prompt's display data as challenge/response rows that align with the surrounding prompt list, for prompts that collect several question/answer pairs in a single form but should read as individual rows on the review screens. Rows take on the same padding and border treatment as the prompt rows around them, so each challenge/response is indistinguishable from a standalone prompt. The one exception is the reviewer screen's reviewer questions: there the rows of one prompt are separated by the lighter line and a darker line marks the end of the prompt. Place this as the root element of a `displayComponent` and register the prompt with `displayMode: 'large'`. The full-width answer area becomes a subgrid of the prompt list, so rows share the exact column tracks of the real prompt rows around them and wrap at the same breakpoints. Fill it with `PromptDisplayRow` children; pass `full` on a row to span the entire width. It may also be the root element of a `formComponent` registered with `formMode: 'large'`: the reviewer screen's inline edit form is bridged into the same subgrid, so rows of field inputs align with the prompt rows too. Rendered anywhere without a prompt list around it (the edit modal, applicant pages), the grid falls back to laying out its own two columns.
 
 Import: `import { PromptDisplayGrid } from '@reqquest/ui'`
 

@@ -2,7 +2,7 @@
   import { toasts } from '@txstate-mws/svelte-components'
   import { Loading } from "carbon-components-svelte"
   import { Button, Select, SelectItem } from 'carbon-components-svelte'
-  import { InfoCard, translateMutations } from '@reqquest/ui'
+  import { InfoCard, phaseChangeSuccessMessage } from '@reqquest/ui'
   import { phaseChangeMutations, type PhaseChangeMutations } from '@reqquest/ui'
   import { invalidateAll } from '$app/navigation'
   import { api, type BasicRequestData } from '$internal/api'
@@ -43,17 +43,17 @@
   type AppRequestAction = PhaseChangeMutations | 'reopen' | 'close'
   // `key` is the field on both `actions` (available right now) and `applicableActions` (could ever apply to
   // this user in this period). Not applicable: hidden. Applicable but not available: shown disabled.
+  const appRequestWord = uiRegistry.getWord('appRequest').toLowerCase()
   const appRequestActionOptions: { value: AppRequestAction, text: string, key: keyof NonNullable<BasicRequestData>['applicableActions'] }[] = [
-    { value: 'completeReview', text: 'Complete Review', key: 'completeReview' },
-    { value: 'completeRequest', text: 'Complete Request', key: 'completeRequest' },
-    { value: 'reopen', text: 'Reopen Request', key: 'reopen' },
-    { value: 'close', text: 'Close Request', key: 'close' },
-    { value: 'returnToApplicant', text: 'Return To Applicant', key: 'returnToApplicant' },
-    { value: 'returnToOffer', text: 'Return To Offer', key: 'returnToOffer' },
-    { value: 'returnToReview', text: 'Return To Review', key: 'returnToReview' },
-    { value: 'returnToNonBlocking', text: 'Return To Final Workflow Tasks', key: 'returnToNonBlocking' },
-    { value: 'submitAppRequest', text: 'Submit On Behalf Of Applicant', key: 'submit' },
-    { value: 'acceptOffer', text: 'Accept Offer On Behalf Of Applicant', key: 'acceptOffer' }
+    { value: 'completeReview', text: 'Initial review complete', key: 'completeReview' },
+    { value: 'completeRequest', text: `Finalize ${appRequestWord} review`, key: 'completeRequest' },
+    { value: 'reopen', text: `Reopen ${appRequestWord}`, key: 'reopen' },
+    { value: 'close', text: `Close ${appRequestWord}`, key: 'close' },
+    { value: 'returnToApplicant', text: 'Return to applicant', key: 'returnToApplicant' },
+    { value: 'returnToOffer', text: 'Return to \'Offer pending\'', key: 'returnToOffer' },
+    { value: 'returnToReview', text: 'Return to \'In review\'', key: 'returnToReview' },
+    { value: 'returnToNonBlocking', text: 'Reactivate review', key: 'returnToNonBlocking' },
+    { value: 'submitAppRequest', text: 'Submit on behalf of applicant', key: 'submit' }
   ]
   $: visibleActions = appRequestActionOptions
     .filter(o => basicRequestData?.applicableActions[o.key])
@@ -88,7 +88,7 @@
     } else {
       toasts.add({
         type: 'success',
-        message: `Successfully ${translateMutations[action]}.`
+        message: phaseChangeSuccessMessage(action, uiRegistry.getWord('appRequest'))
       })
     }
     await invalidateAll()
@@ -202,7 +202,7 @@
         <SelectItem disabled={option.disabled} value={option.value} text={option.text} />
       {/each}
     </Select>
-    <Button disabled={!appRequestAction} on:click={onAppRequestAction} size="small" class="[ w-full ]">Update application</Button>
+    <Button disabled={!appRequestAction} on:click={onAppRequestAction} size="small" class="[ w-full ]">Update {appRequestWord}</Button>
   </div>
 </InfoCard>
 {/if}

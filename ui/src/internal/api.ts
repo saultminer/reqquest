@@ -1013,7 +1013,6 @@ class API extends APIBase {
           submit: true
         },
         applicableActions: {
-          acceptOffer: true,
           close: true,
           completeRequest: true,
           completeReview: true,

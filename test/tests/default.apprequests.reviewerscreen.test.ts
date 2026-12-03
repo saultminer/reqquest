@@ -160,16 +160,15 @@ test.describe.serial('Reviewer screen panels follow the program\'s reviewSection
   // closes the request, so it has to stay at the end of this serial block
   test('Reviewer - Reviewer Actions lists only applicable actions and disables the ones the request state rules out', async ({ reviewerPage, reviewerRequest }) => {
     const labels: Record<string, string> = {
-      completeReview: 'Complete Review',
-      completeRequest: 'Complete Request',
-      reopen: 'Reopen Request',
-      close: 'Close Request',
-      returnToApplicant: 'Return To Applicant',
-      returnToOffer: 'Return To Offer',
-      returnToReview: 'Return To Review',
-      returnToNonBlocking: 'Return To Final Workflow Tasks',
-      submit: 'Submit On Behalf Of Applicant',
-      acceptOffer: 'Accept Offer On Behalf Of Applicant'
+      completeReview: 'Initial review complete',
+      completeRequest: 'Finalize application review',
+      reopen: 'Reopen application',
+      close: 'Close application',
+      returnToApplicant: 'Return to applicant',
+      returnToOffer: 'Return to \'Offer pending\'',
+      returnToReview: 'Return to \'In review\'',
+      returnToNonBlocking: 'Reactivate review',
+      submit: 'Submit on behalf of applicant'
     }
     const fields = Object.keys(labels).join(' ')
     const query = `query ($ids: [ID!]) { appRequests(filter: { ids: $ids }) { actions { ${fields} } applicableActions { ${fields} } } }`
@@ -195,19 +194,19 @@ test.describe.serial('Reviewer screen panels follow the program\'s reviewSection
     const open = await expectListMatchesApi()
     // the reviewer role has no `submit` control, so acting for the applicant is not offered at all
     expect(open.applicableActions.submit).toEqual(false)
-    await expect(select.locator('option', { hasText: 'Submit On Behalf Of Applicant' })).toHaveCount(0)
+    await expect(select.locator('option', { hasText: 'Submit on behalf of applicant' })).toHaveCount(0)
     // reopening is the reviewer's to do, just not while the request is open
     expect(open.applicableActions.reopen).toEqual(true)
-    await expect(select.locator('option', { hasText: 'Reopen Request' })).toBeDisabled()
-    await expect(select.locator('option', { hasText: 'Close Request' })).toBeEnabled()
+    await expect(select.locator('option', { hasText: 'Reopen application' })).toBeDisabled()
+    await expect(select.locator('option', { hasText: 'Close application' })).toBeEnabled()
 
-    await select.selectOption({ label: 'Close Request' })
+    await select.selectOption({ label: 'Close application' })
     await reviewerPage.getByRole('button', { name: 'Update application', exact: true }).click()
-    await expect(select.locator('option', { hasText: 'Reopen Request' })).toBeEnabled()
+    await expect(select.locator('option', { hasText: 'Reopen application' })).toBeEnabled()
     // closing changes what is available, never what is listed
     const closed = await expectListMatchesApi()
     expect(closed.applicableActions).toEqual(open.applicableActions)
-    await expect(select.locator('option', { hasText: 'Close Request' })).toBeDisabled()
+    await expect(select.locator('option', { hasText: 'Close application' })).toBeDisabled()
   })
 })
 

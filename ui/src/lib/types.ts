@@ -104,10 +104,6 @@ export const translateMutations = {
   returnToNonBlocking: 'returned request to non-blocking workflow tasks'
 }
 
-/**
- * The success message for an app request phase change. `appRequestWord` is the project's word for an app
- * request, i.e. `uiRegistry.getWord('appRequest')`.
- */
 export function phaseChangeSuccessMessage (action: PhaseChangeMutations, appRequestWord: string) {
   const messages: Record<PhaseChangeMutations, string> = {
     submitAppRequest: `${appRequestWord} submitted on behalf of applicant.`,

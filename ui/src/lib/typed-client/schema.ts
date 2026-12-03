@@ -214,6 +214,8 @@ export interface Announcement {
 export interface AppRequest {
     /** Actions the user can take on this app request. */
     actions: AppRequestActions
+    /** Actions that could ever apply to this user on this app request, ignoring its current state. See AppRequestApplicableActions. */
+    applicableActions: AppRequestApplicableActions
     applicant: AccessUser
     /** The applications on this request, one per program. Pass programKeys to receive only some of them - a screen that shows one program should not download every program's requirement and prompt tree. */
     applications: Application[]
@@ -300,6 +302,32 @@ export interface AppRequestActivity {
     /** The user that performed the activity. */
     user: AccessUser
     __typename: 'AppRequestActivity'
+}
+
+
+/** Actions the user holds the permission for and that the app request's period supports, regardless of the app request's current state. Compare with `actions`, which says whether each one is available right now: a UI should hide an action that is not applicable and disable one that is applicable but not currently available. */
+export interface AppRequestApplicableActions {
+    /** User holds the permission to finalize the acceptance or denial of the offer. False in a period with no acceptance phase. */
+    acceptOffer: Scalars['Boolean']
+    /** User holds the permission to close this app request as a reviewer/admin. */
+    close: Scalars['Boolean']
+    /** User holds the permission to complete this app request. */
+    completeRequest: Scalars['Boolean']
+    /** User holds the permission to complete the review of this app request. */
+    completeReview: Scalars['Boolean']
+    /** User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin. */
+    reopen: Scalars['Boolean']
+    /** User holds the permission to return this app request to the applicant phase. */
+    returnToApplicant: Scalars['Boolean']
+    /** User holds the permission to return this app request to the non-blocking workflow phase. False in a period with no non-blocking workflow. */
+    returnToNonBlocking: Scalars['Boolean']
+    /** User holds the permission to return this app request to the acceptance phase. False in a period with no acceptance phase. */
+    returnToOffer: Scalars['Boolean']
+    /** User holds the permission to return this app request to the review phase. False in a period with an acceptance phase. */
+    returnToReview: Scalars['Boolean']
+    /** User holds the permission to submit this app request either as or on behalf of the owner. */
+    submit: Scalars['Boolean']
+    __typename: 'AppRequestApplicableActions'
 }
 
 
@@ -398,7 +426,9 @@ export interface Application {
 
 export interface ApplicationActions {
     advanceWorkflow: Scalars['Boolean']
+    /** True when the current user may mark this program complete: the appRequest is in non-blocking workflow and none of the application's non-blocking requirements are PENDING. */
     completeApplication: Scalars['Boolean']
+    /** True when the current user may reopen this program after it was marked complete, to edit its non-blocking workflow again. */
     reopenApplication: Scalars['Boolean']
     rescindApplication: Scalars['Boolean']
     restoreApplication: Scalars['Boolean']
@@ -1295,6 +1325,8 @@ type?: (Scalars['String'] | null)}
 export interface AppRequestGenqlSelection{
     /** Actions the user can take on this app request. */
     actions?: AppRequestActionsGenqlSelection
+    /** Actions that could ever apply to this user on this app request, ignoring its current state. See AppRequestApplicableActions. */
+    applicableActions?: AppRequestApplicableActionsGenqlSelection
     applicant?: AccessUserGenqlSelection
     /** The applications on this request, one per program. Pass programKeys to receive only some of them - a screen that shows one program should not download every program's requirement and prompt tree. */
     applications?: (ApplicationGenqlSelection & { __args?: {programKeys?: (Scalars['String'][] | null)} })
@@ -1409,6 +1441,33 @@ impersonatedUsers?: (Scalars['ID'][] | null),
 search?: (Scalars['String'] | null),
 /** Return activities that were performed by one of the given logins. Also returns activities that were performed while one of the given logins was impersonating someone else. */
 users?: (Scalars['ID'][] | null)}
+
+
+/** Actions the user holds the permission for and that the app request's period supports, regardless of the app request's current state. Compare with `actions`, which says whether each one is available right now: a UI should hide an action that is not applicable and disable one that is applicable but not currently available. */
+export interface AppRequestApplicableActionsGenqlSelection{
+    /** User holds the permission to finalize the acceptance or denial of the offer. False in a period with no acceptance phase. */
+    acceptOffer?: boolean | number
+    /** User holds the permission to close this app request as a reviewer/admin. */
+    close?: boolean | number
+    /** User holds the permission to complete this app request. */
+    completeRequest?: boolean | number
+    /** User holds the permission to complete the review of this app request. */
+    completeReview?: boolean | number
+    /** User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin. */
+    reopen?: boolean | number
+    /** User holds the permission to return this app request to the applicant phase. */
+    returnToApplicant?: boolean | number
+    /** User holds the permission to return this app request to the non-blocking workflow phase. False in a period with no non-blocking workflow. */
+    returnToNonBlocking?: boolean | number
+    /** User holds the permission to return this app request to the acceptance phase. False in a period with no acceptance phase. */
+    returnToOffer?: boolean | number
+    /** User holds the permission to return this app request to the review phase. False in a period with an acceptance phase. */
+    returnToReview?: boolean | number
+    /** User holds the permission to submit this app request either as or on behalf of the owner. */
+    submit?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
 
 
 /** Applicant counts for a set of appRequests. A request is a returning application when its applicant also submitted a request in an earlier period (by open date); otherwise it is a first-time application. Unsubmitted drafts in earlier periods do not count. */
@@ -2400,6 +2459,14 @@ export interface ValidatedResponseGenqlSelection{
     export const isAppRequestActivity = (obj?: { __typename?: any } | null): obj is AppRequestActivity => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isAppRequestActivity"')
       return AppRequestActivity_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const AppRequestApplicableActions_possibleTypes: string[] = ['AppRequestApplicableActions']
+    export const isAppRequestApplicableActions = (obj?: { __typename?: any } | null): obj is AppRequestApplicableActions => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isAppRequestApplicableActions"')
+      return AppRequestApplicableActions_possibleTypes.includes(obj.__typename)
     }
     
 

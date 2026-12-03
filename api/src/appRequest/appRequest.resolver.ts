@@ -1,6 +1,6 @@
 import { sortby } from 'txstate-utils'
 import { Arg, Ctx, FieldResolver, ID, Int, Mutation, Query, Resolver, Root } from 'type-graphql'
-import { AppRequest, Application, AppRequestService, JsonData, RQContext, ApplicationService, AppRequestFilter, promptRegistry, AppRequestActions, Period, PeriodService, RequirementPromptService, ValidatedAppRequestResponse, AppRequestIndexCategory, IndexValue, AppRequestIndexDestination, IndexCategory, RequirementPrompt, AccessUser, AccessUserService, AppRequestActivity, AppRequestActivityFilters, Pagination, PaginationInfoWithTotalItems, Note, NoteService, AppRequestNoteFilters, countAppRequests, AppRequestApplicantCounts } from '../internal.js'
+import { AppRequest, Application, AppRequestService, JsonData, RQContext, ApplicationService, AppRequestFilter, promptRegistry, AppRequestActions, AppRequestApplicableActions, Period, PeriodService, RequirementPromptService, ValidatedAppRequestResponse, AppRequestIndexCategory, IndexValue, AppRequestIndexDestination, IndexCategory, RequirementPrompt, AccessUser, AccessUserService, AppRequestActivity, AppRequestActivityFilters, Pagination, PaginationInfoWithTotalItems, Note, NoteService, AppRequestNoteFilters, countAppRequests, AppRequestApplicantCounts } from '../internal.js'
 
 @Resolver(of => AppRequest)
 export class AppRequestResolver {
@@ -81,6 +81,11 @@ export class AppRequestResolver {
 
   @FieldResolver(type => AppRequestActions, { description: 'Actions the user can take on this app request.' })
   actions (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return appRequest
+  }
+
+  @FieldResolver(type => AppRequestApplicableActions, { description: 'Actions that could ever apply to this user on this app request, ignoring its current state. See AppRequestApplicableActions.' })
+  applicableActions (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
     return appRequest
   }
 
@@ -283,6 +288,59 @@ export class AppRequestAccessResolver {
   @FieldResolver(returns => Boolean, { description: 'User is able to create a new internal note on the app request.' })
   createPersistentNote (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
     return ctx.svc(NoteService).mayCreatePersistent(appRequest)
+  }
+}
+
+@Resolver(of => AppRequestApplicableActions)
+export class AppRequestApplicableActionsResolver {
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to close this app request as a reviewer/admin.' })
+  close (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableClose(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin.' })
+  reopen (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableReopen(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to submit this app request either as or on behalf of the owner.' })
+  submit (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableSubmit(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to return this app request to the applicant phase.' })
+  returnToApplicant (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableReturnToApplicant(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to complete the review of this app request.' })
+  completeReview (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableCompleteReview(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to return this app request to the review phase. False in a period with an acceptance phase.' })
+  returnToReview (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableReturnToReview(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to finalize the acceptance or denial of the offer. False in a period with no acceptance phase.' })
+  acceptOffer (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableAcceptOffer(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to return this app request to the acceptance phase. False in a period with no acceptance phase.' })
+  returnToOffer (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableReturnToOffer(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to complete this app request.' })
+  completeRequest (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableCompleteRequest(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to return this app request to the non-blocking workflow phase. False in a period with no non-blocking workflow.' })
+  returnToNonBlocking (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).applicableReturnToNonBlocking(appRequest)
   }
 }
 

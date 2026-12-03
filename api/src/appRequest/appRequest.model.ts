@@ -260,6 +260,9 @@ export class AppRequestIndexCategory extends IndexCategory {
 @ObjectType()
 export class AppRequestActions {}
 
+@ObjectType({ description: 'Actions the user holds the permission for and that the app request\'s period supports, regardless of the app request\'s current state. Compare with `actions`, which says whether each one is available right now: a UI should hide an action that is not applicable and disable one that is applicable but not currently available.' })
+export class AppRequestApplicableActions {}
+
 @ObjectType({ description: 'Applicant counts for a set of appRequests. A request is a returning application when its applicant also submitted a request in an earlier period (by open date); otherwise it is a first-time application. Unsubmitted drafts in earlier periods do not count.' })
 export class AppRequestApplicantCounts {
   @Field(type => Int, { description: 'Matching appRequests whose applicant submitted nothing in any earlier period.' })

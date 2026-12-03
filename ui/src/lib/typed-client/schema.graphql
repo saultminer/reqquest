@@ -387,6 +387,11 @@ Represents a group of applications all being applied for at the same time. As pa
 type AppRequest {
   """Actions the user can take on this app request."""
   actions: AppRequestActions!
+
+  """
+  Actions that could ever apply to this user on this app request, ignoring its current state. See AppRequestApplicableActions.
+  """
+  applicableActions: AppRequestApplicableActions!
   applicant: AccessUser!
 
   """
@@ -602,6 +607,57 @@ input AppRequestActivityFilters {
   Return activities that were performed by one of the given logins. Also returns activities that were performed while one of the given logins was impersonating someone else.
   """
   users: [ID!]
+}
+
+"""
+Actions the user holds the permission for and that the app request's period supports, regardless of the app request's current state. Compare with `actions`, which says whether each one is available right now: a UI should hide an action that is not applicable and disable one that is applicable but not currently available.
+"""
+type AppRequestApplicableActions {
+  """
+  User holds the permission to finalize the acceptance or denial of the offer. False in a period with no acceptance phase.
+  """
+  acceptOffer: Boolean!
+
+  """
+  User holds the permission to close this app request as a reviewer/admin.
+  """
+  close: Boolean!
+
+  """User holds the permission to complete this app request."""
+  completeRequest: Boolean!
+
+  """User holds the permission to complete the review of this app request."""
+  completeReview: Boolean!
+
+  """
+  User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin.
+  """
+  reopen: Boolean!
+
+  """
+  User holds the permission to return this app request to the applicant phase.
+  """
+  returnToApplicant: Boolean!
+
+  """
+  User holds the permission to return this app request to the non-blocking workflow phase. False in a period with no non-blocking workflow.
+  """
+  returnToNonBlocking: Boolean!
+
+  """
+  User holds the permission to return this app request to the acceptance phase. False in a period with no acceptance phase.
+  """
+  returnToOffer: Boolean!
+
+  """
+  User holds the permission to return this app request to the review phase. False in a period with an acceptance phase.
+  """
+  returnToReview: Boolean!
+
+  """
+  User holds the permission to submit this app request either as or on behalf of the owner.
+  """
+  submit: Boolean!
 }
 
 """

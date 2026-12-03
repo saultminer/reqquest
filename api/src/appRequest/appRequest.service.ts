@@ -408,6 +408,63 @@ export class AppRequestService extends AuthService<AppRequest> {
     return this.isOwn(appRequest) || this.hasControl('AppRequest', 'submit', appRequest.tags)
   }
 
+  protected permittedAsReviewer (appRequest: AppRequest, control: string) {
+    if (this.isOwn(appRequest) && !this.hasControl('AppRequest', 'review_own', appRequest.tags)) return false
+    return this.hasControl('AppRequest', control, appRequest.tags)
+  }
+
+  applicableClose (appRequest: AppRequest) {
+    return this.permittedAsReviewer(appRequest, 'close')
+  }
+
+  applicableReopen (appRequest: AppRequest) {
+    if (this.hasControl('AppRequest', 'reopen_any', appRequest.tags)) return true
+    if (this.isOwn(appRequest)) {
+      if (this.hasControl('AppRequestOwn', 'uncancel')) return true
+      if (this.hasControl('AppRequestOwnReview', 'unwithdraw', appRequest.tags)) return true
+      // mayReopen checks review_own without tags, so this does too
+      if (!this.hasControl('AppRequest', 'review_own')) return false
+    }
+    return this.hasControl('AppRequest', 'reopen', appRequest.tags)
+  }
+
+  applicableSubmit (appRequest: AppRequest) {
+    return this.isOwn(appRequest) || this.hasControl('AppRequest', 'submit', appRequest.tags)
+  }
+
+  applicableReturnToApplicant (appRequest: AppRequest) {
+    return this.permittedAsReviewer(appRequest, 'return')
+  }
+
+  applicableCompleteReview (appRequest: AppRequest) {
+    return this.permittedAsReviewer(appRequest, 'offer')
+  }
+
+  applicableReturnToOffer (appRequest: AppRequest) {
+    if (!this.isAcceptancePeriod(appRequest.periodId)) return false
+    return this.permittedAsReviewer(appRequest, 'return')
+  }
+
+  applicableReturnToReview (appRequest: AppRequest) {
+    // mayReturnToReview never allows this in a period with an acceptance phase
+    if (this.isAcceptancePeriod(appRequest.periodId)) return false
+    return this.permittedAsReviewer(appRequest, 'review')
+  }
+
+  applicableCompleteRequest (appRequest: AppRequest) {
+    return this.permittedAsReviewer(appRequest, 'review')
+  }
+
+  applicableReturnToNonBlocking (appRequest: AppRequest) {
+    if (!this.isNonBlockingWorkflowPeriod(appRequest.periodId)) return false
+    return this.permittedAsReviewer(appRequest, 'review')
+  }
+
+  applicableAcceptOffer (appRequest: AppRequest) {
+    if (!this.isAcceptancePeriod(appRequest.periodId)) return false
+    return this.isOwn(appRequest) || this.hasControl('AppRequest', 'submit', appRequest.tags)
+  }
+
   async create (periodId: string, login: string, validateOnly?: boolean) {
     if (!this.user) throw new Error('You must be logged in to create an app request.')
     if (login !== this.login) return await this.createOther(periodId, login, validateOnly)

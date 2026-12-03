@@ -40,7 +40,28 @@
     }
   }
 
-  let appRequestAction: '' | PhaseChangeMutations | 'reopen' | 'close' = ''
+  type AppRequestAction = PhaseChangeMutations | 'reopen' | 'close'
+  // `key` is the field on both `actions` (available right now) and `applicableActions` (could ever apply to
+  // this user in this period). Not applicable: hidden. Applicable but not available: shown disabled.
+  const appRequestActionOptions: { value: AppRequestAction, text: string, key: keyof NonNullable<BasicRequestData>['applicableActions'] }[] = [
+    { value: 'completeReview', text: 'Complete Review', key: 'completeReview' },
+    { value: 'completeRequest', text: 'Complete Request', key: 'completeRequest' },
+    { value: 'reopen', text: 'Reopen Request', key: 'reopen' },
+    { value: 'close', text: 'Close Request', key: 'close' },
+    { value: 'returnToApplicant', text: 'Return To Applicant', key: 'returnToApplicant' },
+    { value: 'returnToOffer', text: 'Return To Offer', key: 'returnToOffer' },
+    { value: 'returnToReview', text: 'Return To Review', key: 'returnToReview' },
+    { value: 'returnToNonBlocking', text: 'Return To Final Workflow Tasks', key: 'returnToNonBlocking' },
+    { value: 'submitAppRequest', text: 'Submit On Behalf Of Applicant', key: 'submit' },
+    { value: 'acceptOffer', text: 'Accept Offer On Behalf Of Applicant', key: 'acceptOffer' }
+  ]
+  $: visibleActions = appRequestActionOptions
+    .filter(o => basicRequestData?.applicableActions[o.key])
+    .map(o => ({ ...o, disabled: !basicRequestData?.actions[o.key] }))
+
+  let appRequestAction: '' | AppRequestAction = ''
+  // a reload can take the chosen action away
+  $: if (appRequestAction && !visibleActions.some(o => o.value === appRequestAction && !o.disabled)) appRequestAction = ''
   async function onAppRequestAction () {
     loading = true
     if ((phaseChangeMutations as readonly string[]).includes(appRequestAction)) {
@@ -162,6 +183,7 @@
 
 <PrintExport bind:this={printExport} {uiRegistry} />
 
+{#if visibleActions.length}
 <InfoCard title='Reviewer Actions'>
 <div slot='header-right'>
   <Button aria-label='export' on:click={exportRequest} kind="secondary" size="small" icon={DocumentExport} class="ml-[32px]" />
@@ -174,21 +196,13 @@
     </Select>
     <Button disabled={!appAction} on:click={onAppAction} size="small" class="[ w-full ]">Update program</Button> -->
 
-    {#if basicRequestData}
-      <Select bind:selected={appRequestAction} labelText={`${uiRegistry.getWord('appRequest')} action`} size="sm">
-        <SelectItem value="" text="Choose one" />
-          <SelectItem disabled={!basicRequestData.actions.completeReview} value="completeReview" text="Complete Review" />
-          <SelectItem disabled={!basicRequestData.actions.completeRequest} value="completeRequest" text="Complete Request" />
-          <SelectItem disabled={!basicRequestData.actions.reopen} value="reopen" text="Reopen Request" />
-          <SelectItem disabled={!basicRequestData.actions.close} value="close" text="Close Request" />
-          <SelectItem disabled={!basicRequestData.actions.returnToApplicant} value="returnToApplicant" text="Return To Applicant" />
-          <SelectItem disabled={!basicRequestData.actions.returnToOffer} value="returnToOffer" text="Return To Offer" />
-          <SelectItem disabled={!basicRequestData.actions.returnToReview} value="returnToReview" text="Return To Review" />
-          <SelectItem disabled={!basicRequestData.actions.returnToNonBlocking} value="returnToNonBlocking" text="Return To Final Workflow Tasks" />
-          <SelectItem disabled={!basicRequestData.actions.submit} value="submitAppRequest" text="Submit On Behalf Of Applicant" />
-          <SelectItem disabled={!basicRequestData.actions.acceptOffer} value="acceptOffer" text="Accept Offer On Behalf Of Applicant" />
-      </Select>
-      <Button disabled={!appRequestAction} on:click={onAppRequestAction} size="small" class="[ w-full ]">Update application</Button>
-    {/if}
+    <Select bind:selected={appRequestAction} labelText={`${uiRegistry.getWord('appRequest')} action`} size="sm">
+      <SelectItem value="" text="Choose one" />
+      {#each visibleActions as option (option.value)}
+        <SelectItem disabled={option.disabled} value={option.value} text={option.text} />
+      {/each}
+    </Select>
+    <Button disabled={!appRequestAction} on:click={onAppRequestAction} size="small" class="[ w-full ]">Update application</Button>
   </div>
 </InfoCard>
+{/if}

@@ -92,6 +92,12 @@ When an upgrade changes a base file underneath your override, sync warns you and
 
 Drift therefore stops your image build instead of shipping unnoticed.
 
+### Open tabs pick up a new deploy on their own
+
+The built app polls `_app/version.json` every five minutes and whenever a tab regains focus. Once it sees a newer build, the user's next in-app navigation becomes a full page load, so nobody keeps running an old bundle after a release. You do not configure anything for this.
+
+The one exception: if you override the root `src/routes/+layout.svelte`, your copy must keep the `reloadOnNewVersion()` call from the base file, or tabs stop updating.
+
 ## Dockerfile
 
 ```dockerfile

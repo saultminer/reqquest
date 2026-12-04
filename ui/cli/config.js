@@ -42,6 +42,9 @@ export function svelteConfig ({ projectRoot, appRoot, basePath = '' }) {
       paths: {
         base: basePath
       },
+      version: {
+        pollInterval: 5 * 60 * 1000
+      },
       files: {
         // $lib keeps meaning the project's own src/lib, as it would in any SvelteKit app
         lib: join(projectRoot, 'src/lib')

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { PUBLIC_ENVIRONMENT } from '$env/static/public'
-  import { api } from '$internal'
+  import { api, reloadOnNewVersion } from '$internal'
   import { UIShell, ErrorPage } from '@txstate-mws/carbon-svelte'
   import { unifiedAuth } from '@txstate-mws/sveltekit-utils'
   import Dashboard from 'carbon-icons-svelte/lib/Dashboard.svelte'
@@ -13,6 +13,7 @@
   import '../app.css'
 
   api.recordNavigations()
+  reloadOnNewVersion()
 
   export let data: LayoutData
   $: ({ access, layoutError, canImpersonate } = data)

@@ -18,6 +18,9 @@ const config = {
 		paths: {
 			base: ''
 		},
+		version: {
+			pollInterval: 5 * 60 * 1000
+		},
 		alias: {
 			$internal: 'src/internal',
 			$local: 'src/local',

@@ -127,6 +127,11 @@ impersonate={{
   isImpersonating: unifiedAuth.getImpersonationStatus(api).isImpersonating
 }}
 >
+  <svelte:fragment slot="search">
+    {#if uiRegistry.config.slots?.headerSearch}
+      <svelte:component this={uiRegistry.config.slots.headerSearch} {access} {api} />
+    {/if}
+  </svelte:fragment>
   {#if layoutError}
     <ErrorPage error={layoutError} />
   {:else}

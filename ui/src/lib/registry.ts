@@ -503,7 +503,12 @@ export interface UIConfig<PK extends string = PromptKey, RK extends string = Req
      * - `api` which is an instance of the API client, import the ReqquestAPI type from `@reqquest/ui`. This allows you to make
      * additional API calls if you need information not included in the other props.
      */
-    reviewerSidebar?: Component   
+    reviewerSidebar?: Component
+    /**
+     * This will be placed in the header bar, to the left of the site map, impersonation and
+     * profile buttons, on every page. Common usage is global search but can be used for any application.
+     */
+    headerSearch?: Component
   }
 }
 

@@ -173,6 +173,7 @@ import RCPreQualUserInfoPromptDisplay from './rc/PreQualUserInfoPromptDisplay.sv
 import OptOut from './rc/OptOut.svelte'
 import OptOutDisplay from './rc/OptOutDisplay.svelte'
 import RCIntroPanelDefaultSlot from './rc/IntroPanelDefaultSlot.svelte'
+import RequestSearch from './default/RequestSearch.svelte'
 import RCAuditSoftwareDevelopmentRegular from './rc/AuditSoftwareDevelopmentRegular.svelte'
 import RCAuditSoftwareDevelopmentRegularDisplay from './rc/AuditSoftwareDevelopmentRegularDisplay.svelte'
 import RCAuditSoftwareDevelopmentSubmitted from './rc/AuditSoftwareDevelopmentSubmitted.svelte'
@@ -403,7 +404,8 @@ function configureDemoInstanceParams (): AnyUIConfig {
       },
       applicantDashboardRecentDays: 30,
       slots: {
-        applicantDashboardIntroSlot: RCIntroPanelDefaultSlot
+        applicantDashboardIntroSlot: RCIntroPanelDefaultSlot,
+        headerSearch: RequestSearch
       },
       profileLinks: [
         { label: 'Help', href: 'https://itac.txst.edu/contact.html', external: true }

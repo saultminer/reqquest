@@ -4,7 +4,9 @@
   surrounding prompt list, for prompts that collect several question/answer pairs in a
   single form but should read as individual rows on the review screens. Rows take on
   the same padding and border treatment as the prompt rows around them, so each
-  challenge/response is indistinguishable from a standalone prompt.
+  challenge/response is indistinguishable from a standalone prompt. The one exception is
+  the reviewer screen's reviewer questions: there the rows of one prompt are separated by
+  the lighter line and a darker line marks the end of the prompt.
 
   Place this as the root element of a `displayComponent` and register the prompt with
   `displayMode: 'large'`. The full-width answer area becomes a subgrid of the prompt

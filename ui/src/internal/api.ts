@@ -1011,6 +1011,17 @@ class API extends APIBase {
           returnToReview: true,
           review: true,
           submit: true
+        },
+        applicableActions: {
+          close: true,
+          completeRequest: true,
+          completeReview: true,
+          reopen: true,
+          returnToApplicant: true,
+          returnToNonBlocking: true,
+          returnToOffer: true,
+          returnToReview: true,
+          submit: true
         }
       }
     })

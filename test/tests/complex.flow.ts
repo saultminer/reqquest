@@ -10,12 +10,14 @@ export type Prompt = { id: number, key: string, answered: boolean, visibility: s
 export type Requirement = { key: string, type: string, status: string, prompts: Prompt[] }
 export type Actions = { rescindApplication: boolean, restoreApplication: boolean, completeApplication: boolean, reopenApplication: boolean }
 export type Application = { id: string, programKey: string, phase: string, status: string, ineligiblePhase: string | null, workflowStage: { key: string } | null, rescindedStatus: string | null, rescindedReason: string | null, restoredReason: string | null, actions: Actions, requirements: Requirement[] }
-export type State = { phase: string, status: string, actions: { completeRequest: boolean }, applications: Application[] }
+const requestActionFields = ['close', 'reopen', 'submit', 'returnToApplicant', 'completeReview', 'returnToReview', 'acceptOffer', 'returnToOffer', 'completeRequest', 'returnToNonBlocking'] as const
+export type RequestActions = Record<typeof requestActionFields[number], boolean>
+export type State = { phase: string, status: string, actions: RequestActions, applicableActions: RequestActions, applications: Application[] }
 
 export const stateQuery = `
   query ComplexRequestState($ids: [ID!]) {
     appRequests(filter: { ids: $ids }) {
-      phase status actions { completeRequest }
+      phase status actions { ${requestActionFields.join(' ')} } applicableActions { ${requestActionFields.join(' ')} }
       applications {
         id programKey phase status ineligiblePhase workflowStage { key } rescindedStatus rescindedReason restoredReason
         actions { rescindApplication restoreApplication completeApplication reopenApplication }
@@ -27,7 +29,13 @@ export const stateQuery = `
 export async function getState (graphql: Graphql, appRequestId: number): Promise<State> {
   const response = await graphql<{ appRequests: State[], errors?: { message: string }[] }>(stateQuery, { ids: [appRequestId] })
   if (!response.appRequests) throw new Error(`state query failed: ${JSON.stringify(response.errors)}`)
-  return response.appRequests[0]
+  const state = response.appRequests[0]
+  // `applicableActions` is maintained beside the may* checks behind `actions`, not derived from them, so every
+  // state these specs walk through doubles as a check that it never rules out an action that is available
+  for (const field of requestActionFields) {
+    if (state.actions[field]) expect(state.applicableActions[field], `${field} is available in ${state.phase}/${state.status} but not applicable`).toEqual(true)
+  }
+  return state
 }
 export const application = (state: State, programKey: string) => state.applications.find(a => a.programKey === programKey)!
 export const requirement = (state: State, programKey: string, key: string) => application(state, programKey).requirements.find(r => r.key === key)!

@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 import { NonEmptyArray } from 'type-graphql'
 import {
   applicationMigrations, AccessResolver, ApplicationActions, ApplicationActionsResolver,
-  AppRequestAccessResolver, PeriodProgramResolver, installAppRequestRoutes,
+  AppRequestAccessResolver, AppRequestApplicableActionsResolver, PeriodProgramResolver, installAppRequestRoutes,
   AccessUserResolver, AccessRoleResolver, RoleActionsResolver, RequirementPromptActionsResolver, accessMigrations,
   DatabaseMigration, initializeDb, DateTimeScalar, rqContextMixin, ProgramDefinition,
   RequirementDefinition, PromptDefinition, AppDefinition, programRegistry,
@@ -126,6 +126,7 @@ export class RQServer extends GQLServer {
       ApplicationRequirementResolver,
       ApplicationMetricResolver,
       AppRequestAccessResolver,
+      AppRequestApplicableActionsResolver,
       AppRequestActivityResolver,
       IndexCategoryResolver,
       AppRequestIndexCategoryResolver,

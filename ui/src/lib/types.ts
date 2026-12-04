@@ -92,6 +92,7 @@ export enum PromptIndicators {
   DISQUALIFYING = 4
 }
 
+/** @deprecated Use `phaseChangeSuccessMessage`, which follows the project's `appRequest` terminology. */
 export const translateMutations = {
   submitAppRequest: 'submitted request for review.',
   returnToApplicant: 'returned request to applicant',
@@ -101,4 +102,18 @@ export const translateMutations = {
   returnToOffer: 'returned request to applicant to accept offer',
   completeRequest: 'marked request as complete',
   returnToNonBlocking: 'returned request to non-blocking workflow tasks'
+}
+
+export function phaseChangeSuccessMessage (action: PhaseChangeMutations, appRequestWord: string) {
+  const messages: Record<PhaseChangeMutations, string> = {
+    submitAppRequest: `${appRequestWord} submitted on behalf of applicant.`,
+    returnToApplicant: `${appRequestWord} returned to applicant.`,
+    completeReview: 'Initial review complete.',
+    returnToReview: `${appRequestWord} returned to 'In review'.`,
+    acceptOffer: 'Offer accepted.',
+    returnToOffer: `${appRequestWord} returned to 'Offer pending'.`,
+    completeRequest: `${appRequestWord} review finalized.`,
+    returnToNonBlocking: 'Review reactivated.'
+  }
+  return messages[action]
 }

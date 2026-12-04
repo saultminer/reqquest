@@ -419,7 +419,14 @@ function evaluateApplication (ctx: EvaluationContext, application: Application, 
   application.phase = computeApplicationPhase(phase, application, summary, firstAwaitingCorrectionRequirement, reviewInProgress, buckets.openNonblocking.length > 0, noTrailingWork)
   application.ineligiblePhase = computeIneligiblePhase(phase, summary, application.ineligiblePhase)
 
+  // A lock is per prompt key across the whole request, so an application must only lock the answers its outcome rests
+  // on. A disqualified review rests on the requirements that disqualified it and nothing else: it settles with other
+  // requirements unanswered, and locking those would keep an eligible application that shares them from being reviewed.
+  // Read from the stored statuses, because past review these requirements are no longer re-resolved.
+  const reviewDisqualified = buckets.review.some(r => r.status === RequirementStatus.DISQUALIFYING)
+  const reviewRequirements = new Set(buckets.review)
   for (const requirement of requirementsToLock(phase, application, buckets)) {
+    if (reviewDisqualified && reviewRequirements.has(requirement) && requirement.status !== RequirementStatus.DISQUALIFYING) continue
     for (const prompt of ctx.promptLookup[requirement.id] ?? []) acc.promptKeysLocked.add(prompt.key)
   }
 }

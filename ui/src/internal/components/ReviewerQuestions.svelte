@@ -4,14 +4,15 @@
   import WarningFilled from 'carbon-icons-svelte/lib/WarningFilled.svelte'
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import SidePanelOpenFilled from 'carbon-icons-svelte/lib/SidePanelOpenFilled.svelte'
-  import { enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, translateMutations, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
-  import { isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, PromptSaveQueue, type BasicRequestData } from '$internal'
+  import { enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, phaseChangeSuccessMessage, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
+  import { isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
   import { FormInlineNotification, Panel, PanelFormDialog, TagSet } from '@txstate-mws/carbon-svelte'
   import { Tooltip } from 'carbon-components-svelte'
   import { uiRegistry } from '$local';
   import { Button } from 'carbon-components-svelte'
   import type { PageData } from '../../routes/requests/[id]/approve/[programKey]/$types'
   import { invalidate, invalidateAll } from '$app/navigation'
+  import { tick } from 'svelte'
   import Review from "carbon-icons-svelte/lib/Review.svelte";
   import DelayedSkeleton from '$internal/components/DelayedSkeleton.svelte';
   import WarningIconYellow from './WarningIconYellow.svelte';
@@ -135,9 +136,36 @@
     }
   }
 
+  let knownStatusLabels = new Map<string, string>()
+  let knownStatusAppRequestId: string | undefined
+  // prompt-save refreshes in flight. A counter because inline autosaves can overlap.
+  let announceStatusChanges = 0
+  $: trackStatusLabels(basicRequestData, appRequest.id)
+  function trackStatusLabels (requestData: BasicRequestData | undefined, appRequestId: string) {
+    if (!requestData) return
+    const sameRequest = knownStatusAppRequestId === appRequestId
+    const labels = new Map<string, string>()
+    for (const app of requestData.applications) {
+      const label = getApplicationStatusInfo(app.status, requestData.phase, requestData.closedAt)[0].label
+      labels.set(app.id, label)
+      const previous = knownStatusLabels.get(app.id)
+      if (sameRequest && announceStatusChanges > 0 && previous != null && previous !== label) {
+        toasts.add({ type: 'info', title: app.navTitle, message: `Program updated. Status changed from ${previous} to ${label}` })
+      }
+    }
+    knownStatusLabels = labels
+    knownStatusAppRequestId = appRequestId
+  }
+
   async function refreshReviewData () {
-    // Scoped instead of invalidateAll()
-    await Promise.all([invalidate('request:approve'), invalidate('request:id')])
+    announceStatusChanges++
+    try {
+      // Scoped instead of invalidateAll()
+      await Promise.all([invalidate('request:approve'), invalidate('request:id')])
+      await tick()
+    } finally {
+      announceStatusChanges--
+    }
   }
 
     async function appRequestPhaseChange (action: PhaseChangeMutations) {
@@ -153,7 +181,7 @@
     } else {
       toasts.add({
         type: 'success',
-        message: `Successfully ${translateMutations[action]}.`
+        message: phaseChangeSuccessMessage(action, uiRegistry.getWord('appRequest'))
       })
     }
     await invalidateAll()
@@ -541,8 +569,19 @@
   .prompts dt.isReviewerQuestion, .prompts dd.isReviewerQuestion {
     background-color: var(--background-cool-light);
   }
-  .prompts dt.isReviewerQuestion:not(.disabled), .prompts dd.isReviewerQuestion:not(.disabled) {
+  .prompts dt.isReviewerQuestion:not(.disabled):not(.large), .prompts dd.isReviewerQuestion:not(.disabled) {
     border-bottom-color: var(--cds-ui-04, #8d8d8d);
+  }
+  .prompts dd.large.isReviewerQuestion:not(.disabled):has(> :global(.prompt-display-grid))::after,
+  .prompts dd.large.isReviewerQuestion:not(.disabled):has(> .display-wrap > :global(.prompt-display-grid))::after,
+  .prompts dd.large.isReviewerQuestion:not(.disabled):has(> :global(form > .prompt-display-grid))::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-bottom: 1px solid var(--cds-ui-04, #8d8d8d);
+    pointer-events: none;
   }
   .prompts dt.isReviewerQuestion.disabled, .prompts dd.isReviewerQuestion.disabled {
     background-color: #f2f2f2;

@@ -105,6 +105,12 @@ const reviewTypes = new Set<RequirementType>([
   RequirementType.PREAPPROVAL
 ])
 
+function inApplicantEditPhase (prompt: RequirementPrompt) {
+  if (prompt.appRequestDbPhase === AppRequestPhase.STARTED) return preSubmitTypes.has(prompt.requirementType)
+  if (prompt.appRequestDbPhase === AppRequestPhase.ACCEPTANCE) return prompt.requirementType === RequirementType.ACCEPTANCE
+  return false
+}
+
 export class PromptService extends AuthService<Prompt> {
   async find () {
     return promptRegistry.list().map(prompt => new Prompt(prompt))
@@ -286,10 +292,7 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
     if (prompt.appRequestDbStatus !== AppRequestStatusDB.OPEN) return false
     if (prompt.locked) return false
     if (this.isOwn(prompt)) {
-      if (!this.isNoDisplay(prompt)) {
-        if (prompt.appRequestDbPhase === AppRequestPhase.STARTED && preSubmitTypes.has(prompt.requirementType)) return true
-        if (prompt.appRequestDbPhase === AppRequestPhase.ACCEPTANCE && prompt.requirementType === RequirementType.ACCEPTANCE) return true
-      }
+      if (!this.isNoDisplay(prompt) && inApplicantEditPhase(prompt)) return true
       if (!this.hasControl('AppRequest', 'review_own', prompt.appRequestTags)) return false
     }
     const hasUpdate = this.hasControl('PromptAnswer', 'update', { ...prompt.authorizationKeys, ...prompt.appRequestTags })
@@ -330,7 +333,11 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
 
   removeProperties (prompt: RequirementPrompt) {
     if (this.mayViewAsReviewer(prompt)) return prompt
-    if (statusVisibleToApplicant(prompt.applicationPhase, prompt.appRequestDbPhase) && applicantRequirementTypes.has(prompt.requirementType)) return prompt
+    if (
+      inApplicantEditPhase(prompt)
+      && statusVisibleToApplicant(prompt.applicationPhase, prompt.appRequestDbPhase)
+      && applicantRequirementTypes.has(prompt.requirementType)
+    ) return prompt
     const newPrompt = RequirementPrompt.clone(prompt)
     newPrompt.invalidated = false
     newPrompt.invalidatedReason = undefined

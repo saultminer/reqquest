@@ -99,8 +99,9 @@ test.describe.serial('All Applications filters and list', { tag: '@default' }, (
     const reviewPending = reviewerPage.getByRole('option', { name: 'Review pending' })
     await expect(reviewPending).toHaveCount(1)
     // request-level roll-ups never borrow per-program wording ("Ineligible", "Offer accepted", "Offer declined")
-    await expect(reviewerPage.getByRole('option', { name: 'Not approved' })).toHaveCount(1)
-    await expect(reviewerPage.getByRole('option', { name: 'Ineligible' })).toHaveCount(0)
+    // REVIEW_COMPLETE, APPROVED and NOT_APPROVED share the "Review complete" label: a finished review reads the same whatever its outcome
+    await expect(reviewerPage.getByRole('option', { name: 'Review complete', exact: true })).toHaveCount(1)
+    for (const name of ['Approved', 'Not approved', 'Ready to release', 'Ineligible']) await expect(reviewerPage.getByRole('option', { name, exact: true })).toHaveCount(0)
     for (const name of ['Awaiting acceptance', 'Ready to accept', 'Accepted', 'Declined']) await expect(reviewerPage.getByRole('option', { name, exact: true })).toHaveCount(1)
     for (const name of ['Offer pending', 'Almost accepted', 'Offer accepted', 'Offer declined']) await expect(reviewerPage.getByRole('option', { name, exact: true })).toHaveCount(0)
     await reviewPending.click()

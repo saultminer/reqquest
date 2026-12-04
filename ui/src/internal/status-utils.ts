@@ -201,19 +201,19 @@ export const REVIEWER_STATUS_CONFIG: Record<AppRequestStatus, { description: str
     color: 'purple'
   },
   REVIEW_COMPLETE: {
-    label: 'Ready to release',
-    description: 'Review is ready to be released to the applicant.',
+    label: 'Review complete',
+    description: 'Review is complete and ready to be released to the applicant.',
     color: 'blue'
   },
   APPROVED: {
-    label: 'Approved',
-    description: `Your ${uiRegistry.getWord('appRequest').toLowerCase()} has been approved.`,
-    color: 'green'
+    label: 'Review complete',
+    description: 'Review is complete and at least one program was approved.',
+    color: 'blue'
   },
   NOT_APPROVED: {
-    label: 'Not approved',
-    description: `Your ${uiRegistry.getWord('appRequest').toLowerCase()} was not approved.`,
-    color: 'red'
+    label: 'Review complete',
+    description: 'Review is complete and no program was approved.',
+    color: 'blue'
   },
   NOT_ACCEPTED: {
     label: 'Declined',

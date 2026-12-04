@@ -450,6 +450,12 @@ export const applicantVisiblePromptVisibilities = new Set<PromptVisibility>([
   enumPromptVisibility.REQUEST_DUPE
 ])
 
+export const DEFAULT_INVALIDATED_REASON = 'Must update form data before continuing'
+
+export function promptsNeedingCorrection<P extends { visibility: PromptVisibility, moot: boolean, invalidated: boolean }> (prompts: P[]): P[] {
+  return prompts.filter(p => applicantVisiblePromptVisibilities.has(p.visibility) && !p.moot && p.invalidated)
+}
+
 export const submissionRequirementTypes = new Set<RequirementType>([
   enumRequirementType.PREQUAL,
   enumRequirementType.QUALIFICATION,

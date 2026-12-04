@@ -4,8 +4,7 @@
   import { Button } from 'carbon-components-svelte'
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
-  import { enumPromptVisibility } from '@reqquest/ui'
-  import { getApplicationStatusInfo, getAppRequestStatusInfo, getNavigationButton } from '../status-utils.js'
+  import { DEFAULT_INVALIDATED_REASON, getApplicationStatusInfo, getAppRequestStatusInfo, getNavigationButton, promptsNeedingCorrection } from '../status-utils.js'
   import { longNumericTime } from '../util.js'
   import { uiRegistry } from '$local'
   import type { PageData } from '../../routes/dashboards/applicant/$types'
@@ -21,10 +20,9 @@
   export let onAcceptanceNavigate: ((requestId: string) => void) | undefined = undefined
 
   $: statusInfo = getAppRequestStatusInfo(request.status, request.phase, request.closedAt)
-  $: firstInvalidatedPrompt = request.applications
+  $: firstInvalidatedPrompt = promptsNeedingCorrection(request.applications
     .flatMap(app => app.requirements)
-    .flatMap(req => req.prompts)
-    .find(p => p.visibility === enumPromptVisibility.AVAILABLE && !p.moot && p.invalidated && p.invalidatedReason)
+    .flatMap(req => req.prompts))[0]
   $: navButton = firstInvalidatedPrompt
     ? { label: 'Make corrections', href: `/requests/${request.id}/apply/${firstInvalidatedPrompt.id}` }
     : getNavigationButton(request.status, request.id)
@@ -59,10 +57,7 @@
 
     {#if request.applications.length > 0}
       {#each request.applications as application (application.id)}
-        {@const invalidatedPrompts = application.requirements
-          .flatMap(req => req.prompts)
-          .filter(p => p.visibility === enumPromptVisibility.AVAILABLE && !p.moot && p.invalidated && p.invalidatedReason)
-        }
+        {@const invalidatedPrompts = promptsNeedingCorrection(application.requirements.flatMap(req => req.prompts))}
         {@const warningReqs = application.requirements.filter(r => r.status === 'WARNING' && r.statusReason)}
         {@const appStatusTags = invalidatedPrompts.length > 0
           ? [{ label: 'Needs corrections', type: 'magenta' as const }]
@@ -110,7 +105,7 @@
           <!-- Corrections needed for non-INELIGIBLE applications -->
           {#if invalidatedPrompts.length > 0}
             <StatusMessageList
-              items={invalidatedPrompts.map(p => ({ id: p.id, message: p.invalidatedReason! }))}
+              items={invalidatedPrompts.map(p => ({ id: p.id, message: p.invalidatedReason ?? DEFAULT_INVALIDATED_REASON }))}
               accordionTitle="Multiple corrections needed" />
           {/if}
         </div>

@@ -36,6 +36,7 @@
   }
 </script>
 
+<div class="app-request-card">
 <Card
   title={request.period.name}
   subhead={`Started: ${longNumericTime(request.createdAt)}`}
@@ -131,8 +132,31 @@
     </div>
   </div>
 </Card>
+</div>
 
 <style>
+  .app-request-card {
+    display: contents;
+  }
+  .app-request-card :global(.card-header .bx--overflow-menu) {
+    background-color: var(--btn-secondary);
+    box-shadow: inset 0 0 0 2px var(--btn-secondary-color), inset 0 0 0 2px var(--cds-ui-background, #ffffff);
+  }
+  .app-request-card :global(.card-header .bx--overflow-menu .bx--overflow-menu__icon) {
+    fill: var(--btn-secondary-color);
+  }
+  .app-request-card :global(.card-header .bx--overflow-menu:hover) {
+    background-color: var(--btn-secondary--hover);
+  }
+  .app-request-card :global(.card-header .bx--overflow-menu:active),
+  .app-request-card :global(.card-header .bx--overflow-menu.bx--overflow-menu--open) {
+    background-color: var(--btn-secondary--active);
+    box-shadow: inset 0 0 0 2px var(--btn-secondary-color), inset 0 0 0 2px var(--cds-ui-background, #ffffff);
+  }
+  .app-request-card :global(.card-header .bx--overflow-menu:focus) {
+    box-shadow: inset 0 0 0 2px var(--cds-focus, #0f62fe), inset 0 0 0 2px var(--cds-ui-background, #ffffff);
+  }
+
   /* Global styles for external component overrides */
   :global(.tagwrap .tag-set > *) {
     max-width: 100% !important;

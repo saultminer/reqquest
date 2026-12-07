@@ -6,7 +6,7 @@ import { uiRegistry } from '$local'
 interface AppStatusConfig {
   description: string
   tags: TagItem[]
-  waitingOn?: 'Applicant' | 'System' | 'Reviewer'
+  waitingOn?: 'Applicant' | 'System' | 'Reviewer' | 'No one'
   navigation?: {
     label: string
     href: (requestId: string) => string
@@ -138,6 +138,7 @@ export const APP_REQUEST_STATUS_CONFIG: Record<AppRequestStatus, AppStatusConfig
   CANCELLED: {
     tags: [{ label: 'Cancelled', type: 'gray' }],
     description: `${uiRegistry.getWord('appRequest')} was cancelled before submission.`,
+    waitingOn: 'No one',
     buttonText: '',
     actionType: 'none',
     category: 'past'
@@ -145,6 +146,7 @@ export const APP_REQUEST_STATUS_CONFIG: Record<AppRequestStatus, AppStatusConfig
   WITHDRAWN: {
     tags: [{ label: 'Withdrawn', type: 'gray' }],
     description: `${uiRegistry.getWord('appRequest')} was withdrawn after submission.`,
+    waitingOn: 'No one',
     buttonText: '',
     actionType: 'none',
     category: 'past'

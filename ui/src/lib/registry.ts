@@ -76,17 +76,20 @@ export interface ApplicantScreenConfig {
    */
   ineligibleTitle?: string
   /**
-   * Shown below the program list when a listed application is ineligible. On the potential benefits
-   * screen this defaults to a "read the tooltips and review your answers" hint; the review screen
-   * shows nothing unless set.
+   * Help text shown below the program list. On the potential benefits screen it appears when a
+   * listed application is ineligible and defaults to a "read the tooltips and review your answers"
+   * hint. On the review screen it appears only when every application is ineligible, and nothing
+   * is shown unless set.
    */
   ineligibleHelpText?: string
   /**
-   * Line shown above the buttons when `UIConfig.supportUrl` is set.
+   * Line shown above the buttons when `UIConfig.supportUrl` is set. On the review screen it is
+   * shown only when every application is ineligible.
    */
   supportText?: string
   /**
-   * Text of the button linking to `UIConfig.supportUrl`. Defaults to "Support".
+   * Text of the button linking to `UIConfig.supportUrl`. Defaults to "Support". On the review
+   * screen the button is shown only when every application is ineligible.
    */
   supportButtonText?: string
   /**
@@ -439,7 +442,7 @@ export interface UIConfig<PK extends string = PromptKey, RK extends string = Req
   applicantReviewMaxWidth?: boolean
   /**
    * URL to the support/help page. If provided, a support link will be shown on the applicant's
-   * potential benefits and review screens.
+   * potential benefits screen, and on the review screen when every application is ineligible.
    */
   supportUrl?: string
   extraNavItems?: LayoutStructureNodeRoot<LayoutStructureNode>[]

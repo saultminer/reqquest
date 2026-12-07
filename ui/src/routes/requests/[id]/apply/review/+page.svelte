@@ -78,16 +78,16 @@
     showAppRequestStatus={false}
     statusDisplay="icons"
   >
-    <svelte:fragment slot="footer">
+    <svelte:fragment slot="footer" let:allIneligible>
       <footer class="[ mt-6 ] flow">
-        {#if uiRegistry.config.supportUrl}
+        {#if uiRegistry.config.supportUrl && allIneligible}
           <p class="text-center">{cfg?.supportText ?? 'If you think this was a mistake please review your answers or reach out through the support page.'}</p>
         {/if}
         <div class="footer-actions">
           {#if previousHref}
               <Button kind="ghost" on:click={handleBack}>{cfg?.backButtonText ?? 'Back'}</Button>
           {/if}
-          {#if uiRegistry.config.supportUrl}
+          {#if uiRegistry.config.supportUrl && allIneligible}
               <Button kind="ghost" href={uiRegistry.config.supportUrl}>{cfg?.supportButtonText ?? 'Support'}</Button>
           {/if}
           {#if appRequestForExport.status === enumAppRequestStatus.READY_TO_SUBMIT}

@@ -14,13 +14,16 @@
   import { _inReviewStatuses, _reviewCompleteStatuses, _reviewPendingStatuses } from './+page.js'
 
   export let data: PageData
-  $: ({ appRequests, totalItems, appRequestIndexes, filters, tabCounts, applicantCounts, avgDecisionSeconds, viewMetrics, programs, periods } = data)
+  $: ({ appRequests, totalItems, appRequestIndexes, filters, tabCounts, filteredTabCounts, applicantCounts, avgDecisionSeconds, viewMetrics, programs, periods } = data)
 
-  // tab labels carry the count of open requests in that stage
+  // tab labels carry the count of requests in that stage: "(x)" normally, "(y of x)" when search or other filters narrow it
+  function countLabel (total: number, filtered: number | undefined) {
+    return filtered == null ? String(total) : `${filtered} of ${total}`
+  }
   $: tabs = [
-    { label: `Review Pending (${tabCounts.pending})`, value: { status: _reviewPendingStatuses }, title: 'Review pending', subtitle: 'These are applications waiting to be started by the review team.' },
-    { label: `In Review (${tabCounts.inReview})`, value: { status: _inReviewStatuses }, title: 'In review', subtitle: 'These are applications currently being reviewed.' },
-    { label: `Review Complete (${tabCounts.complete})`, value: { status: _reviewCompleteStatuses }, title: 'Review complete', subtitle: 'These applications have finished review, including results already released to the applicant.' }
+    { label: `Review Pending (${countLabel(tabCounts.pending, filteredTabCounts?.pending)})`, value: { status: _reviewPendingStatuses }, title: 'Review pending', subtitle: 'These are applications waiting to be started by the review team.' },
+    { label: `In Review (${countLabel(tabCounts.inReview, filteredTabCounts?.inReview)})`, value: { status: _inReviewStatuses }, title: 'In review', subtitle: 'These are applications currently being reviewed.' },
+    { label: `Review Complete (${countLabel(tabCounts.complete, filteredTabCounts?.complete)})`, value: { status: _reviewCompleteStatuses }, title: 'Review complete', subtitle: 'These applications have finished review, including results already released to the applicant.' }
   ]
   // the active tab is whichever one's statuses the current filter carries; default to the first
   $: activeTab = tabs.find(t => t.value.status.some(s => filters.status?.includes(s))) ?? tabs[0]

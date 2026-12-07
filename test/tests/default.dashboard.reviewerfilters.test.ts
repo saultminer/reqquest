@@ -241,4 +241,42 @@ test.describe.serial('Reviewer dashboard tabs and list', { tag: '@default' }, ()
     const row = reviewerPage.locator('.column-list-row').filter({ has: closedTag })
     await expect(row.locator('.column-list-col.program [role="listitem"].bx--tag', { hasText: /^\s*Closed\s*$/ })).toHaveCount(1)
   })
+
+  test('Reviewer - tab counts read "y of x" while search or other filters are active', async ({ reviewerPage, reviewerRequest }) => {
+    const tabs = [
+      { label: 'Review Pending', statuses: ['PREAPPROVAL', 'APPROVAL'] },
+      { label: 'In Review', statuses: ['REVIEW_IN_PROGRESS'] },
+      { label: 'Review Complete', statuses: ['REVIEW_COMPLETE', 'ACCEPTANCE', 'READY_TO_ACCEPT', 'ACCEPTED', 'NOT_ACCEPTED', 'APPROVED', 'NOT_APPROVED'] }
+    ]
+    const tabQuery = 't.status.0=PREAPPROVAL&t.status.1=APPROVAL'
+    const query = `
+      query TabCounts($statuses: [AppRequestStatus!], $periodIds: [ID!]) {
+        base: countAppRequests(filter: { closed: false, status: $statuses })
+        filtered: countAppRequests(filter: { closed: false, status: $statuses, periodIds: $periodIds })
+      }
+    `
+    // a filter from the pop-out: every tab shows its filtered count against its base count
+    await reviewerPage.goto(`/dashboards/reviewer?${tabQuery}&f.periodIds.0=${periodId}`)
+    for (const tab of tabs) {
+      const { base, filtered } = await reviewerRequest.graphql<{ base: number, filtered: number }>(query, { statuses: tab.statuses, periodIds: [periodId] })
+      await expect(reviewerPage.getByRole('radio', { name: `${tab.label} (${filtered} of ${base})`, exact: true })).toBeVisible()
+    }
+    // switching tabs keeps the filter, and so the format
+    await reviewerPage.getByRole('radio', { name: /^In Review \(\d+ of \d+\)$/ }).click()
+    await expect(reviewerPage).toHaveURL(/t\.status\.0=REVIEW_IN_PROGRESS/)
+    await expect(reviewerPage).toHaveURL(/f\.periodIds\.0=/)
+    for (const tab of tabs) await expect(reviewerPage.getByRole('radio', { name: new RegExp(`^${tab.label} \\(\\d+ of \\d+\\)$`) })).toBeVisible()
+
+    // search alone counts as a filter too
+    await reviewerPage.goto(`/dashboards/reviewer?${tabQuery}&search=applicant`)
+    for (const tab of tabs) await expect(reviewerPage.getByRole('radio', { name: new RegExp(`^${tab.label} \\(\\d+ of \\d+\\)$`) })).toBeVisible()
+
+    // "Closed or Cancelled only" changes what the base count describes rather than narrowing it
+    await reviewerPage.goto(`/dashboards/reviewer?${tabQuery}&f.closed=true`)
+    for (const tab of tabs) await expect(reviewerPage.getByRole('radio', { name: new RegExp(`^${tab.label} \\(\\d+\\)$`) })).toBeVisible()
+
+    // with nothing but the tab, the plain count is back
+    await reviewerPage.goto(`/dashboards/reviewer?${tabQuery}`)
+    for (const tab of tabs) await expect(reviewerPage.getByRole('radio', { name: new RegExp(`^${tab.label} \\(\\d+\\)$`) })).toBeVisible()
+  })
 })

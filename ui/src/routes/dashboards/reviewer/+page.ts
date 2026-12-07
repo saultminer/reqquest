@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit'
-import { extractMergedFilters, extractPaginationParams } from '@txstate-mws/carbon-svelte'
+import { countRecords, extractMergedFilters, extractPaginationParams } from '@txstate-mws/carbon-svelte'
 import { toQuery } from 'txstate-utils'
 import { api, splitStatusFilter } from '$internal'
 import { enumAppRequestStatus, type AppRequestFilter } from '@reqquest/ui'
@@ -19,12 +19,16 @@ export const load: PageLoad = async ({ url, parent }) => {
   if (!access.viewReviewerInterface) throw error(403)
   if (!url.search) redirect(302, '?' + toQuery(_defaultReviewerDashboardFilters))
   const { page, pagesize } = extractPaginationParams(url)
-  const { status, closed: closedOnly, ...rest } = extractMergedFilters(url)
+  // `t` only appears when the tab param is not an object; it is never a filter
+  const { status, closed: closedOnly, t: _t, ...rest } = extractMergedFilters(url)
   // open requests by default; closed ones only when the Filter pop-out's "Closed or Cancelled only" is checked
   const closed = closedOnly === true
   const merged: AppRequestFilter = { ...rest, status: splitStatusFilter(status).status, closed }
+  // search or anything from the Filter pop-out other than the open/closed choice, which the base tab counts already follow
+  const hasExtraFilters = countRecords(rest) > 0
+  const filteredCount = async (tabStatuses: AppRequestFilter['status']) => hasExtraFilters ? await api.getApplicationCount({ ...rest, closed, status: tabStatuses }) : undefined
 
-  const [{ appRequests, pageInfo, appRequestIndexes }, pending, inReview, complete, applicantCounts, avgDecisionSeconds, programs, periods] = await Promise.all([
+  const [{ appRequests, pageInfo, appRequestIndexes }, pending, inReview, complete, filteredPending, filteredInReview, filteredComplete, applicantCounts, avgDecisionSeconds, programs, periods] = await Promise.all([
     api.getReviewerDashboardRequests(merged, {
       page,
       perPage: pagesize ?? 25
@@ -33,11 +37,15 @@ export const load: PageLoad = async ({ url, parent }) => {
     api.getApplicationCount({ closed, status: _reviewPendingStatuses }),
     api.getApplicationCount({ closed, status: _inReviewStatuses }),
     api.getApplicationCount({ closed, status: _reviewCompleteStatuses }),
+    // with extra filters active each tab also shows how many of its requests match them ("y of x")
+    filteredCount(_reviewPendingStatuses),
+    filteredCount(_inReviewStatuses),
+    filteredCount(_reviewCompleteStatuses),
     api.getAppRequestApplicantCounts({ closed, status: _reviewerDashboardStatuses }),
     access.viewMetrics ? api.getReviewDecisionTiming() : Promise.resolve(null),
     api.getPrograms(),
     api.getPeriodList()
   ])
 
-  return { appRequests, totalItems: pageInfo.appRequests!.totalItems ?? appRequests.length, filters: merged, appRequestIndexes, tabCounts: { pending, inReview, complete }, applicantCounts, avgDecisionSeconds, viewMetrics: !!access?.viewMetrics, programs, periods }
+  return { appRequests, totalItems: pageInfo.appRequests!.totalItems ?? appRequests.length, filters: merged, appRequestIndexes, tabCounts: { pending, inReview, complete }, filteredTabCounts: hasExtraFilters ? { pending: filteredPending, inReview: filteredInReview, complete: filteredComplete } : undefined, applicantCounts, avgDecisionSeconds, viewMetrics: !!access?.viewMetrics, programs, periods }
 }

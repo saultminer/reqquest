@@ -101,9 +101,23 @@
     liveStatusReasons = {}
   }
 
-  function withFieldFeedback<M> (prompt: { key: string }, messages: M[], reasons: StatusReason[] | undefined) {
+  // svelte-forms only shows a field's messages once the field is "dirty". The modal dirties its whole form
+  // on preload, but an autoSave form takes its preload for a possibly unfinished draft and dirties only up
+  // to the last field holding a non-default value - and `false` or empty counts as default, so a saved "No"
+  // looks untouched and its message would show while editing but vanish on reload. These flags only gate
+  // display: setting them neither changes the form's data nor schedules a validation or a save.
+  function withFieldFeedback<M> (prompt: { id: string, key: string, answered?: boolean }, messages: M[], reasons: StatusReason[] | undefined, inline = false) {
     if (reasons) liveStatusReasons = { ...liveStatusReasons, [prompt.key]: reasons }
-    return [...messages, ...statusReasonsToFieldFeedback(reasons)]
+    const fieldFeedback = statusReasonsToFieldFeedback(reasons)
+    const store = inline ? saveQueue.stores[prompt.id] : undefined
+    if (store) {
+      // an answered prompt is a finished answer, not a draft, so it shows everything like the modal does
+      if (prompt.answered) store.dirtyForm = true
+      // a requirement that wrote a message for a field means it to be seen, reached or not. Not
+      // dirtyField(), which would also dirty every field ahead of this one
+      for (const message of fieldFeedback) if (message.path) store.dirtyFields.add(message.path)
+    }
+    return [...messages, ...fieldFeedback]
   }
 
   function onPromptSubmit (prompt: any, modal = false) {
@@ -121,7 +135,7 @@
         if (modal && !response.success) { loading = false; showEditModalPrompt() }
         // prev resp.data was replacing the store's data with a wrongly-shaped object and
         // re-baselines beforeUserChanges to it. Reduce to this prompt's slice like ApplicantPromptPage.onSubmit
-        return { ...response, messages: withFieldFeedback(prompt, response.messages, response.statusReasons), data: response.data?.[prompt.key] }
+        return { ...response, messages: withFieldFeedback(prompt, response.messages, response.statusReasons, !modal), data: response.data?.[prompt.key] }
       } catch (e) {
         if (modal) { loading = false; showEditModalPrompt() }
         throw e
@@ -129,10 +143,10 @@
     }
   }
 
-  function onPromptValidate (prompt: any) {
+  function onPromptValidate (prompt: any, modal = false) {
     return async (data: any) => {
       const response = await api.updatePrompt(prompt.id, data, true, prompt.dataVersion)
-      return withFieldFeedback(prompt, response.messages, response.statusReasons)
+      return withFieldFeedback(prompt, response.messages, response.statusReasons, !modal)
     }
   }
 
@@ -459,7 +473,7 @@
     bind:open={showPromptDialog}
     on:cancel={closePromptDialog}
     submit={onPromptSubmit(editingPromptWithData, true)}
-    validate={onPromptValidate(editingPromptWithData)}
+    validate={onPromptValidate(editingPromptWithData, true)}
     on:saved={onPromptSaved}
     disableSaveUntilChanged={!editingPromptWithData?.allowSaveWithoutChanges} // allow saving without changes if prompt was previously invalidated ...accomodates reviewer saying no changes required on correction check
     centered={!formMode}

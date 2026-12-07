@@ -51,7 +51,12 @@ export const applicant_seems_nice_req: RequirementDefinition = {
     const niceData = data['applicant_seems_nice_prompt'] as NicePromptData
     if (niceData?.seemsNice == null) return { status: RequirementStatus.PENDING }
     if (niceData.seemsNice) return { status: RequirementStatus.MET }
-    return { status: RequirementStatus.DISQUALIFYING, reason: 'Applicant looks kinda mean.' }
+    return {
+      status: RequirementStatus.DISQUALIFYING,
+      reason: 'Applicant looks kinda mean.',
+      // a message under the reviewer's own inline answer, on a field whose value is `false`
+      blame: [{ prompt: 'applicant_seems_nice_prompt', fields: ['seemsNice'], message: 'A mean applicant cannot adopt a cat.' }]
+    }
   }
 }
 

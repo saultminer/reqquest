@@ -4,7 +4,7 @@
   import WarningFilled from 'carbon-icons-svelte/lib/WarningFilled.svelte'
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import SidePanelOpenFilled from 'carbon-icons-svelte/lib/SidePanelOpenFilled.svelte'
-  import { enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, phaseChangeSuccessMessage, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
+  import { enumPromptVisibility, enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, phaseChangeSuccessMessage, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
   import { isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
   import { FormInlineNotification, Panel, PanelFormDialog, TagSet } from '@txstate-mws/carbon-svelte'
   import { Tooltip } from 'carbon-components-svelte'
@@ -282,9 +282,20 @@
     const currentWorkflow = app.workflowStage ? app.workflowStage.key === section.requirements[0]?.workflowStage?.key : undefined
     return !!((!editMode && def?.formMode !== 'full') && (currentWorkflow || requirement.status !== enumRequirementStatus.MET))
   }
-  $: disabledSections = new Set(sections.filter(section => section.requirements.some(requirement =>
-    reviewerRequirementTypes.has(requirement.type) && requirement.prompts.filter(isDisplayablePrompt).some(prompt =>
-      !uiRegistry.getPrompt(prompt.key)?.automation && isPromptDisabled(application, section, requirement, prompt)))).map(section => section.key))
+  function isNotApplicableLock (requirement: ApplicationRequirement, prompt: ApplicationRequirement['prompts'][number]) {
+    return reviewerRequirementTypes.has(requirement.type) && requirement.status === enumRequirementStatus.NOT_APPLICABLE &&
+      prompt.visibility === enumPromptVisibility.UNREACHABLE && !prompt.actions.update
+  }
+  // A section's header and tally go gray when it is not active in the current phase, which shows as any question disabled for a reason
+  // other than its requirement not applying. A not-applicable requirement only disables its own questions, so on its own it grays the
+  // section only when that leaves every question in the section disabled.
+  function isSectionDisabled (app: typeof application, section: typeof sections[number]) {
+    const questions = section.requirements.filter(requirement => reviewerRequirementTypes.has(requirement.type)).flatMap(requirement =>
+      requirement.prompts.filter(isDisplayablePrompt).filter(prompt => !uiRegistry.getPrompt(prompt.key)?.automation).map(prompt => ({ requirement, prompt })))
+    const disabled = questions.filter(({ requirement, prompt }) => isPromptDisabled(app, section, requirement, prompt))
+    return disabled.some(({ requirement, prompt }) => !isNotApplicableLock(requirement, prompt)) || (questions.length > 0 && disabled.length === questions.length)
+  }
+  $: disabledSections = new Set(sections.filter(section => isSectionDisabled(application, section)).map(section => section.key))
 
   $: readyForWorkflow = !application.nextWorkflowStage && application.phase === 'READY_FOR_WORKFLOW' ? lastStageKey : undefined
   // otherwise the button sits on the last non-stage panel on the page, wherever the layout put it
@@ -354,7 +365,7 @@
       {/if}
     </svelte:fragment>
     {#if section.requirements.some(hasDisplayablePrompts)}
-      <dl class="prompts">
+      <dl class="prompts" class:section-disabled={disabledSections.has(section.key)}>
         {#each section.requirements as requirement (requirement.id)}
           {#each requirement.prompts.filter(isDisplayablePrompt) as prompt (prompt.id)}
             {@const def = uiRegistry.getPrompt(prompt.key)}
@@ -662,7 +673,7 @@
     aspect-ratio: 1/1;
     fill: var(--cds-support-01, #da1e28);
   }
-  :global(.panel:has(.isReviewerQuestion.disabled) .panel-header) {
+  :global(.panel:has(.prompts.section-disabled) .panel-header) {
     background-color: #8C8C8C !important;
   }
 </style>

@@ -1,7 +1,7 @@
 import type { Queryable } from 'mysql2-async'
 import db from 'mysql2-async/db'
 import { groupby } from 'txstate-utils'
-import { Application, ApplicationPhase, ApplicationRequirement, AppRequestPhase, AppRequestStatusDB, bulkUpdateById, InvalidatedResponse, PeriodConfigurationRow, PeriodPrompt, PeriodPromptFilters, promptRegistry, PromptVisibility, RequirementPrompt, RequirementPromptFilter, RequirementType } from '../internal.js'
+import { Application, ApplicationPhase, ApplicationRequirement, AppRequestPhase, AppRequestStatusDB, bulkUpdateById, InvalidatedResponse, PeriodConfigurationRow, PeriodPrompt, PeriodPromptFilters, promptRegistry, PromptVisibility, RequirementPrompt, RequirementPromptFilter, RequirementStatus, RequirementType } from '../internal.js'
 
 export interface PromptRow {
   id: number
@@ -13,6 +13,7 @@ export interface PromptRow {
   requirementId: number
   requirementKey: string
   requirementType: RequirementType
+  requirementStatus: RequirementStatus
   programKey: string
   userId: number
   promptKey: string
@@ -61,7 +62,7 @@ async function getRequirementPromptRows (filter: RequirementPromptFilter, tdb: Q
   const { where, binds } = processFilters(filter)
   return await tdb.getall<PromptRow>(`
     SELECT p.*, ar.userId, ar.periodId, r.requirementKey, a.programKey, ar.status AS appRequestDbStatus, ar.phase AS appRequestDbPhase,
-      r.workflowStage, a.workflowStage AS applicationWorkflowStage, a.computedPhase AS applicationPhase, r.type AS requirementType
+      r.workflowStage, a.workflowStage AS applicationWorkflowStage, a.computedPhase AS applicationPhase, r.type AS requirementType, r.status AS requirementStatus
     FROM requirement_prompts p
     INNER JOIN application_requirements r ON r.id=p.requirementId
     INNER JOIN applications a ON a.id=r.applicationId
@@ -84,6 +85,7 @@ async function getEvaluationPromptRows (appRequestId: number, requirements: Appl
     row.periodId = Number(application.periodId)
     row.requirementKey = requirement.key
     row.requirementType = requirement.type
+    row.requirementStatus = requirement.status
     row.workflowStage = requirement.workflowStageKey
     row.programKey = application.programKey
     row.appRequestDbStatus = application.appRequestStatus

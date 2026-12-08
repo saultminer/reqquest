@@ -602,6 +602,7 @@ function resolveRequirement (ctx: EvaluationContext, application: Application, r
   gateRegularPrompts()
 
   requirement.status = resolveInfo!.status
+  for (const prompt of prompts) prompt.requirementStatus = requirement.status
   requirement.statusReason = resolveInfo!.reason
   requirement.setBlame(resolveInfo!.blame)
 

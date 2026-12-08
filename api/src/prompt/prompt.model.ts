@@ -1,5 +1,5 @@
 import { Field, ID, InputType, ObjectType, registerEnumType } from 'type-graphql'
-import { ApplicationPhase, AppRequestPhase, AppRequestStatusDB, PromptDefinitionProcessed, promptRegistry, PromptRow, RequirementType } from '../internal.js'
+import { ApplicationPhase, AppRequestPhase, AppRequestStatusDB, PromptDefinitionProcessed, promptRegistry, PromptRow, RequirementStatus, RequirementType } from '../internal.js'
 import { JsonData } from '../internal.js'
 import { DEFAULT_EXPIRY } from '../util/crypto/hmac.js'
 
@@ -72,6 +72,7 @@ export class RequirementPrompt extends Prompt {
     this.requirementId = String(row.requirementId)
     this.requirementKey = row.requirementKey
     this.requirementType = row.requirementType
+    this.requirementStatus = row.requirementStatus
     this.promptKey = row.promptKey
     this.evaluationOrder = row.evaluationOrder
     this.programKey = row.programKey
@@ -101,6 +102,7 @@ export class RequirementPrompt extends Prompt {
       appRequestDbStatus: prompt.appRequestDbStatus,
       requirementKey: prompt.requirementKey,
       requirementType: prompt.requirementType,
+      requirementStatus: prompt.requirementStatus,
       promptKey: prompt.promptKey,
       evaluationOrder: prompt.evaluationOrder,
       requirementId: prompt.requirementInternalId,
@@ -150,6 +152,7 @@ export class RequirementPrompt extends Prompt {
   evaluationOrder: number
   requirementKey: string
   requirementType: RequirementType
+  requirementStatus: RequirementStatus
   promptKey: string
   programKey: string
   periodId: string

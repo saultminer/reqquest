@@ -460,7 +460,10 @@ information, and another requirement will allow a reviewer to make the final dec
 eligibility. The applicant will be shown a custom message describing the problem. The system sees
 a WARNING status as passing, so it will not block submission.
 * _NOT_APPLICABLE_ - This requirement does not apply to the applicant. They will be allowed to
-proceed as if the requirement has been met.
+proceed as if the requirement has been met. On a reviewer requirement (PREAPPROVAL, APPROVAL or WORKFLOW)
+the prompts that were never reached become read-only, since there is nothing left to collect. A
+prompt answered before the requirement resolved stays editable, so if one of the requirement's own
+prompts is what makes it not applicable, a reviewer can still change that answer.
 
 ### Requirement Order
 _This is an advanced topic, feel free to skip it until you're more comfortable with ReqQuest._

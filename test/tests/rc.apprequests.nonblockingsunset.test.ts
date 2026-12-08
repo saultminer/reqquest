@@ -117,6 +117,33 @@ test.describe.serial('Non-blocking workflow closes at its sunset phase or when i
     await expect(reviewerPage.locator(editControls(control.id))).toHaveCount(1)
   })
 
+  // with a GPA above the minimum the override requirement is NOT_APPLICABLE from the start, so its one prompt is never reached
+  test('Reviewer - a stage whose only requirement does not apply is locked and its whole panel is grayed', async ({ reviewerPage, reviewerRequest }) => {
+    const state = await getState(reviewerRequest.graphql, appRequestId)
+    const override = requirement(state, ops, 'reviewer_override_gpa_warning_req')
+    expect(override.status).toEqual('NOT_APPLICABLE')
+    const overridePrompt = override.prompts.find(p => p.key === 'reviewer_override_gpa_warning_prompt')!
+    expect(overridePrompt.visibility).toEqual('UNREACHABLE')
+    expect(overridePrompt.actions.update, 'reviewer_override_gpa_warning_prompt').toEqual(false)
+
+    const panelOf = (promptId: number) => reviewerPage.locator('.panel').filter({ has: reviewerPage.locator(`#dt-title-${promptId}`) })
+    await reviewerPage.goto(`/requests/${appRequestId}/approve/${ops}`)
+    const panel = panelOf(overridePrompt.id)
+    await expect(panel.locator('.panel-header')).toContainText('Override GPA Warning')
+    await expect(reviewerPage.locator(editControls(overridePrompt.id))).toHaveCount(0)
+    // every question in the section is disabled, so the header and the answered tally take the gray treatment
+    await expect(panel.locator('.prompts.section-disabled')).toHaveCount(1)
+    await expect(panel.locator('.panel-header')).toHaveCSS('background-color', 'rgb(140, 140, 140)')
+    await expect(panel.locator('.reviewer-question-tally .bx--tag--gray')).toHaveCount(1)
+
+    // a stage that is open keeps its normal header
+    const control = auditPrompt(state, controlRequirement, controlPrompt)
+    await reviewerPage.goto(`/requests/${appRequestId}/approve/${swdev}`)
+    await expect(panelOf(control.id).locator('.prompts')).toHaveCount(1)
+    await expect(panelOf(control.id).locator('.prompts.section-disabled')).toHaveCount(0)
+    await expect(panelOf(control.id).locator('.panel-header')).not.toHaveCSS('background-color', 'rgb(140, 140, 140)')
+  })
+
   test('Reviewer - answer the sunset stage while it is open, then finish the review', async ({ reviewerPage, reviewerRequest }) => {
     // the control stage is deliberately left unanswered
     await answerAvailable(reviewerRequest.graphql, appRequestId, new Map([[sunsetPrompt, new Map([['pass', { ok: true }]])]]))

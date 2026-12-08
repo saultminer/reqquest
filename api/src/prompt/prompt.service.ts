@@ -7,7 +7,7 @@ import {
   requirementRegistry, AppRequestStatusDB, AppRequest, updateAppRequestData, getAppRequests,
   getAppRequestData, appRequestTransaction, recordAppRequestActivity, appConfig, AppRequestData,
   AppRequestStatus, ApplicationPhase, ApplicationService, setRequirementPromptsInvalid,
-  AppRequestServiceInternal, AppRequestPhase, appRequestPhaseReached, nonBlockingSunsetReached, RequirementType, periodConfigCache, programRegistry, resolveProgramLabels,
+  AppRequestServiceInternal, AppRequestPhase, appRequestPhaseReached, nonBlockingSunsetReached, RequirementStatus, RequirementType, periodConfigCache, programRegistry, resolveProgramLabels,
   statusVisibleToApplicant, applicantRequirementTypes, setRequirementPromptsValid,
   RQContext,
   RequirementPromptFilter,
@@ -93,6 +93,12 @@ const periodPromptByPeroidIdLoader = new OneToManyLoader({
   extractKey: row => row.periodId,
   idLoader: periodPromptByPeriodIdAndPromptKeyLoader
 })
+
+const reviewerTypes = new Set<RequirementType>([
+  RequirementType.PREAPPROVAL,
+  RequirementType.APPROVAL,
+  RequirementType.WORKFLOW
+])
 
 const preSubmitTypes = new Set<RequirementType>([
   RequirementType.PREQUAL,
@@ -291,6 +297,7 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
   mayUpdate (prompt: RequirementPrompt): boolean {
     if (prompt.appRequestDbStatus !== AppRequestStatusDB.OPEN) return false
     if (prompt.locked) return false
+    if (reviewerTypes.has(prompt.requirementType) && prompt.requirementStatus === RequirementStatus.NOT_APPLICABLE && prompt.visibility === PromptVisibility.UNREACHABLE) return false
     if (this.isOwn(prompt)) {
       if (!this.isNoDisplay(prompt) && inApplicantEditPhase(prompt)) return true
       if (!this.hasControl('AppRequest', 'review_own', prompt.appRequestTags)) return false

@@ -2,7 +2,7 @@
   export interface ProgramStatusRow {
     phase: string
     closedAt?: string | null
-    applications: { programKey: string, title: string, status: string, rescindedStatus?: string | null }[]
+    applications: { programKey: string, title: string, shortTitle?: string | null, status: string, rescindedStatus?: string | null }[]
   }
 </script>
 
@@ -28,6 +28,8 @@
   $: programs = row.applications.map(a => ({
     key: a.programKey,
     title: a.title,
+    // the inline cell is narrow, so it shows the short title while the tooltip and the expanded row keep the full one
+    shortTitle: a.shortTitle ?? a.title,
     tags: getApplicationStatusTags(a.status, row.phase, row.closedAt, a.rescindedStatus)
   }))
   $: collapsed = rollup && programs.length > maxInline
@@ -78,7 +80,7 @@
   <div class="program-list">
     {#each programs as program (program.key)}
       <div class="program">
-        <span class="program-title">{program.title}</span>
+        <span class="program-title">{rollup ? program.shortTitle : program.title}</span>
         <TagSet small tags={program.tags} />
       </div>
     {/each}

@@ -14,6 +14,8 @@ export type Scalars = {
 }
 
 export interface Access {
+    /** The applicant guide for AI agents is being served at /help/applicant-guide.md. Not a permission: the guide is public. The UI offers applicants a way to hand it to their AI assistant when this is true. */
+    applicantGuide: Scalars['Boolean']
     /** Current user may create a new app request on behalf of another user and should be shown the Create App Request button on the reviewer dashboard or main app request list. */
     createAppRequestOther: Scalars['Boolean']
     /** Current user may create a new app request for themselves and should be shown the Create App Request button. */
@@ -412,6 +414,8 @@ export interface Application {
     rescindedStatus: (ApplicationRescindedStatus | null)
     /** The reason the application was restored after previously being rescinded */
     restoredReason: (Scalars['String'] | null)
+    /** The abbreviated name of the program this application is for, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
+    shortTitle: Scalars['String']
     status: ApplicationStatus
     /** When one of the application's requirements is failing or throwing a warning, its reason will be copied here for convenience. If there is a warning and then later a failure, the failure reason will win. */
     statusReason: (Scalars['String'] | null)
@@ -570,7 +574,7 @@ export interface Configuration {
     actions: ConfigurationAccess
     data: Scalars['JsonData']
     fetchedData: (Scalars['JsonData'] | null)
-    /** The key being configured. Could be a requirement, prompt, or program key. A program's configuration holds its per-period title and navTitle overrides. */
+    /** The key being configured. Could be a requirement, prompt, or program key. A program's configuration holds its per-period title, navTitle and shortTitle overrides. */
     key: Scalars['String']
     __typename: 'Configuration'
 }
@@ -771,7 +775,7 @@ export interface PeriodProgram {
     actions: PeriodProgramActions
     /** A brief description of the program, written for applicants. */
     applicantDescription: (Scalars['String'] | null)
-    /** The configuration for this program in the period, which holds its title and navTitle overrides. */
+    /** The configuration for this program in the period, which holds its title, navTitle and shortTitle overrides. */
     configuration: Configuration
     /** A prose summary of the applicant-side requirements of the program. Intended to be shown to applicants who become ineligible before submission, since they may never have seen the program's prompts. */
     eligibilityDescription: (Scalars['String'] | null)
@@ -781,6 +785,8 @@ export interface PeriodProgram {
     navTitle: Scalars['String']
     period: Period
     requirements: PeriodProgramRequirement[]
+    /** An abbreviated name for the program, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
+    shortTitle: Scalars['String']
     title: Scalars['String']
     __typename: 'PeriodProgram'
 }
@@ -841,6 +847,8 @@ export interface Program {
     eligibilityDescription: (Scalars['String'] | null)
     key: Scalars['ID']
     navTitle: Scalars['String']
+    /** An abbreviated name for the program, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
+    shortTitle: Scalars['String']
     title: Scalars['String']
     __typename: 'Program'
 }
@@ -1038,6 +1046,8 @@ export interface ValidatedResponse {
 }
 
 export interface AccessGenqlSelection{
+    /** The applicant guide for AI agents is being served at /help/applicant-guide.md. Not a permission: the guide is public. The UI offers applicants a way to hand it to their AI assistant when this is true. */
+    applicantGuide?: boolean | number
     /** Current user may create a new app request on behalf of another user and should be shown the Create App Request button on the reviewer dashboard or main app request list. */
     createAppRequestOther?: boolean | number
     /** Current user may create a new app request for themselves and should be shown the Create App Request button. */
@@ -1584,6 +1594,8 @@ export interface ApplicationGenqlSelection{
     rescindedStatus?: boolean | number
     /** The reason the application was restored after previously being rescinded */
     restoredReason?: boolean | number
+    /** The abbreviated name of the program this application is for, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
+    shortTitle?: boolean | number
     status?: boolean | number
     /** When one of the application's requirements is failing or throwing a warning, its reason will be copied here for convenience. If there is a warning and then later a failure, the failure reason will win. */
     statusReason?: boolean | number
@@ -1728,7 +1740,7 @@ export interface ConfigurationGenqlSelection{
     actions?: ConfigurationAccessGenqlSelection
     data?: boolean | number
     fetchedData?: boolean | number
-    /** The key being configured. Could be a requirement, prompt, or program key. A program's configuration holds its per-period title and navTitle overrides. */
+    /** The key being configured. Could be a requirement, prompt, or program key. A program's configuration holds its per-period title, navTitle and shortTitle overrides. */
     key?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
@@ -2017,7 +2029,7 @@ export interface PeriodProgramGenqlSelection{
     actions?: PeriodProgramActionsGenqlSelection
     /** A brief description of the program, written for applicants. */
     applicantDescription?: boolean | number
-    /** The configuration for this program in the period, which holds its title and navTitle overrides. */
+    /** The configuration for this program in the period, which holds its title, navTitle and shortTitle overrides. */
     configuration?: ConfigurationGenqlSelection
     /** A prose summary of the applicant-side requirements of the program. Intended to be shown to applicants who become ineligible before submission, since they may never have seen the program's prompts. */
     eligibilityDescription?: boolean | number
@@ -2027,6 +2039,8 @@ export interface PeriodProgramGenqlSelection{
     navTitle?: boolean | number
     period?: PeriodGenqlSelection
     requirements?: PeriodProgramRequirementGenqlSelection
+    /** An abbreviated name for the program, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
+    shortTitle?: boolean | number
     title?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
@@ -2094,6 +2108,8 @@ export interface ProgramGenqlSelection{
     eligibilityDescription?: boolean | number
     key?: boolean | number
     navTitle?: boolean | number
+    /** An abbreviated name for the program, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
+    shortTitle?: boolean | number
     title?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number

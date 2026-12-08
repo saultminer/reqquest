@@ -7,7 +7,7 @@ import { getApplicantGuide } from './applicantGuide.js'
  */
 export function installHelpRoutes (app: FastifyInstanceTyped) {
   app.get('/help/applicant-guide.md', async (req, reply) => {
-    const guide = getApplicantGuide()
+    const guide = await getApplicantGuide()
     if (guide == null) throw new HttpError(404)
     reply.headers({ 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'max-age=300' })
     return guide

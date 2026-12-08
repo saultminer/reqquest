@@ -445,6 +445,15 @@ export interface UIConfig<PK extends string = PromptKey, RK extends string = Req
    * potential benefits screen, and on the review screen when every application is ineligible.
    */
   supportUrl?: string
+  /**
+   * Text of the profile-menu entry (and the title of the dialog it opens) that gives an applicant
+   * a prompt pointing their own AI assistant at the applicant guide. Defaults to
+   * "Ask an AI assistant".
+   *
+   * This is text only. Whether the entry appears is decided by the API: it shows for applicants
+   * when the API is started with `appConfig.applicantGuide`, and not otherwise.
+   */
+  aiAssistantMenuLabel?: string
   extraNavItems?: LayoutStructureNodeRoot<LayoutStructureNode>[]
   /**
    * Extra entries for the user-profile menu in the header. Same shape as carbon-svelte's

@@ -102,7 +102,7 @@ export class ValidatedPeriodResponse extends ValidatedResponse {
 
 @ObjectType()
 export class Configuration {
-  @Field({ description: 'The key being configured. Could be a requirement, prompt, or program key. A program\'s configuration holds its per-period title and navTitle overrides.' })
+  @Field({ description: 'The key being configured. Could be a requirement, prompt, or program key. A program\'s configuration holds its per-period title, navTitle and shortTitle overrides.' })
   key: string
 
   periodInternalId: number

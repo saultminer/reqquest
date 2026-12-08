@@ -7,7 +7,7 @@ import {
   AccessUserIdentifier, AccessRoleInput, AccessControl, AccessControlGroup, controlGroups,
   AccessRoleGrantUpdate, appConfig, AccessTagCategory, AccessTag, AccessGrantTag,
   AccessRoleGrantActions, AccessRoleServiceInternal, AppRequestService, ControlGroupDefinitionProcessed,
-  TagCategoryDefinition, PeriodService, RQContext,
+  TagCategoryDefinition, PeriodService, RQContext, hasApplicantGuide,
   AccessRoleGroup,
   AccessRoleGroupManager,
   Pagination,
@@ -74,6 +74,11 @@ export class AccessResolver {
   @FieldResolver(returns => Boolean, { description: 'Current user is permitted to view the applicant dashboard.' })
   async viewApplicantDashboard (@Ctx() ctx: Context) {
     return ctx.svc(AppRequestService).mayViewApplicantDashboard()
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'The applicant guide for AI agents is being served at /help/applicant-guide.md. Not a permission: the guide is public. The UI offers applicants a way to hand it to their AI assistant when this is true.' })
+  applicantGuide () {
+    return hasApplicantGuide()
   }
 
   @FieldResolver(returns => Boolean, { description: 'Current user is permitted to view the app request list.' })

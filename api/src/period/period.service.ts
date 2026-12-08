@@ -240,7 +240,7 @@ export class ConfigurationService extends AuthService<Configuration> {
       // validate before normalizing, normalizing would quietly drop unknown fields instead of rejecting them
       if (!validateProgramLabels(data)) throw new Error('Invalid configuration data format.')
       processedData = normalizeProgramLabels(data)
-      this.addProgramNameConflicts(response, processedData, await findProgramNameConflicts(key, [processedData.title, processedData.navTitle]))
+      this.addProgramNameConflicts(response, processedData, await findProgramNameConflicts(key, [processedData.title, processedData.navTitle, processedData.shortTitle]))
     } else {
       const registry = cfg.type === 'Prompt' ? promptRegistry : requirementRegistry
       const valid = registry.validateConfig(key, data)
@@ -255,7 +255,7 @@ export class ConfigurationService extends AuthService<Configuration> {
       await db.transaction(async tdb => {
         if (!await tdb.getval<number>("SELECT GET_LOCK('reqquest_program_names', 10)")) throw new Error('Another program rename is in progress. Please try again.')
         try {
-          this.addProgramNameConflicts(response, processedData, await findProgramNameConflicts(key, [processedData.title, processedData.navTitle], tdb))
+          this.addProgramNameConflicts(response, processedData, await findProgramNameConflicts(key, [processedData.title, processedData.navTitle, processedData.shortTitle], tdb))
           if (!response.hasErrors()) await upsertConfiguration(periodId, key, processedData, tdb)
         } finally {
           await tdb.getval("SELECT RELEASE_LOCK('reqquest_program_names')")
@@ -276,7 +276,7 @@ export class ConfigurationService extends AuthService<Configuration> {
    * the field holding the name, so the rename form shows it under that input.
    */
   private addProgramNameConflicts (response: ValidatedConfigurationResponse, labels: ProgramLabelConfig, conflicts: ProgramNameConflict[]) {
-    for (const field of ['title', 'navTitle'] as const) {
+    for (const field of ['title', 'navTitle', 'shortTitle'] as const) {
       const name = labels[field]
       const mine = conflicts.filter(c => c.name === name)
       if (!name || !mine.length) continue

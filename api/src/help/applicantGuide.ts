@@ -1,15 +1,18 @@
 import { parse } from 'acorn'
 import {
-  appConfig, applicantRequirementTypes, programRegistry, promptRegistry, requirementRegistry, RequirementType,
+  appConfig, applicantRequirementTypes, programRegistry, resolveProgramLabels, promptRegistry, requirementRegistry, RequirementType,
   type PromptDefinitionProcessed, type RequirementDefinitionProcessed
 } from '../internal.js'
+import { alsoShownAs, codeBlock, getPeriodSections, setApplicantGuideScope, type ApplicantGuideScope } from './applicantGuidePeriods.js'
 
 /**
  * The applicant guide is a Markdown document written for AI agents: an applicant points their
  * agent at it and asks what they need to do, why they are stuck on a prompt, or what comes next.
  *
- * It is rendered once at startup from the definitions handed to `RQServer.start`, and only when
- * `appConfig.applicantGuide` is on, because it is served without login.
+ * The part that comes from the definitions handed to `RQServer.start` is rendered once at startup,
+ * and only when `appConfig.applicantGuide` is on, because it is served without login. What
+ * administrators changed per period is read from the database and added on request - see
+ * `applicantGuidePeriods.ts`.
  *
  * Reviewer-side definitions are not described. Only requirements of an applicant type are walked
  * and only prompts an applicant answers are listed. One thing does come through: an applicant rule
@@ -18,15 +21,30 @@ import {
  * which are what an applicant most needs explained.
  */
 
-let cachedGuide: string | undefined
+let cachedGuide: { preamble: string, body: string } | undefined
 
-export function getApplicantGuide () {
-  return cachedGuide
+export function hasApplicantGuide () {
+  return cachedGuide != null
+}
+
+/** The whole guide, or undefined when it was never built. */
+export async function getApplicantGuide () {
+  if (!cachedGuide) return undefined
+  let periodSections: string
+  try {
+    periodSections = await getPeriodSections()
+  } catch (e) {
+    // the definition-based guide is still worth serving when the period lookup fails
+    console.error('Applicant guide: period details could not be loaded.', e)
+    periodSections = ['## Application periods', '', 'Details for individual application periods could not be loaded just now. Treat the default settings and program names below as likely rather than certain, and tell the applicant to trust what the application itself displays.', ''].join('\n')
+  }
+  return [cachedGuide.preamble, periodSections, cachedGuide.body].join('\n')
 }
 
 export function buildApplicantGuide () {
-  cachedGuide = renderApplicantGuide()
-  return cachedGuide
+  const { preamble, body, scope } = renderGuideParts()
+  setApplicantGuideScope(scope)
+  cachedGuide = { preamble, body }
 }
 
 const WRAPPERS: [string, string][] = [
@@ -73,12 +91,6 @@ const phaseLabels: Partial<Record<RequirementType, string>> = {
   [RequirementType.ACCEPTANCE]: 'Accepting an offer'
 }
 
-function codeBlock (lang: string, body: string) {
-  // a longer fence keeps a body that itself contains ``` from closing the block early
-  const fence = body.includes('```') ? '````' : '```'
-  return [fence + lang, body, fence]
-}
-
 function hasContent (value: unknown) {
   return value != null && (typeof value !== 'object' || Object.keys(value).length > 0)
 }
@@ -100,7 +112,13 @@ function schemaFields (schema: any): string[] {
   })
 }
 
+/** The guide as the definitions alone describe it, without anything period-specific. */
 export function renderApplicantGuide (): string {
+  const { preamble, body } = renderGuideParts()
+  return [preamble, body].join('\n')
+}
+
+function renderGuideParts (): { preamble: string, body: string, scope: ApplicantGuideScope } {
   const unparsed: string[] = []
   const programs = programRegistry.reachable.map(program => ({
     program,
@@ -137,14 +155,15 @@ export function renderApplicantGuide (): string {
     '',
     '## For the AI agent reading this',
     '',
-    'This document describes what an applicant must do to complete an application request in this system: the programs offered, the requirements each program checks, and the questions ("prompts") the applicant answers to satisfy them. It is generated from the system\'s own rules each time the system starts.',
+    'This document describes what an applicant must do to complete an application request in this system: the programs offered, the requirements each program checks, and the questions ("prompts") the applicant answers to satisfy them. It is generated from the system\'s own rules.',
     '',
     'Use it to help an applicant who is stuck on a question or unsure what comes next.',
     '',
     '- Explain in plain, everyday language. The rule code below is for your understanding; do not show code, keys or field names to the applicant.',
     '- You cannot see the applicant\'s answers or the current state of their request. Ask them what the screen shows.',
-    '- Values labelled "default settings" can be changed by administrators for each application period, so treat specific numbers and names as likely rather than certain, and tell the applicant to trust what the application itself displays.',
+    '- Program names, values labelled "default settings", and which programs and requirements are in use can be changed by administrators for each application period. "Application periods" below lists what each period changes; apply the applicant\'s period over everything else in this document, and if the application displays something different again, trust the application.',
     '- Requirements can be switched off for a period. If the applicant never sees something described here, that is expected.',
+    '- A program can appear under a shorter name in menus and lists. Names given as "also shown as" belong to the same program.',
     '- This document covers only the applicant\'s side. What staff do during review is not described here, and you should not guess at it.',
     '',
     '## How applying works',
@@ -174,11 +193,14 @@ export function renderApplicantGuide (): string {
     '6. **Accepting an offer.** Some programs ask the applicant to come back after review and answer further questions to accept.',
     ''
   )
+  const preamble = out.splice(0).join('\n')
 
   out.push('## Programs', '')
   if (!programs.length) out.push('No programs with applicant requirements are currently defined.', '')
   for (const { program, requirements: reqs } of programs) {
     out.push(`### ${program.title}`, '')
+    const otherNames = alsoShownAs(resolveProgramLabels(program))
+    if (otherNames) out.push(`Also shown as: ${otherNames}`, '')
     if (program.applicantDescription) out.push(program.applicantDescription, '')
     if (program.eligibilityDescription) out.push(`**Eligibility:** ${program.eligibilityDescription}`, '')
     out.push('Requirements, in the order they are evaluated:', '')
@@ -220,7 +242,7 @@ export function renderApplicantGuide (): string {
     if (!ordered.length && !anyOrder.length && !reused.length && !staffDependent) out.push('This requirement asks the applicant nothing; it is decided automatically.', '')
 
     if (hasContent(req.configuration?.default)) {
-      out.push('Default settings (administrators may change these per period; the rule refers to them as `config`):', '', ...codeBlock('json', JSON.stringify(req.configuration!.default, null, 2)), '')
+      out.push('Default settings (the rule refers to them as `config`; a period listed under "Application periods" may replace them):', '', ...codeBlock('json', JSON.stringify(req.configuration!.default, null, 2)), '')
     }
     if (staffDependent) {
       const waitsOnStaff = req.allPromptKeys.some(key => !promptRegistry.isUserPrompt(key) && !req.ungatedPromptKeySet.has(key))
@@ -242,7 +264,7 @@ export function renderApplicantGuide (): string {
     const fields = schemaFields(prompt.schema)
     if (fields.length) out.push('Information collected:', '', ...fields, '')
     if (hasContent(prompt.configuration?.default)) {
-      out.push('Default settings (administrators may change these per period):', '', ...codeBlock('json', JSON.stringify(prompt.configuration!.default, null, 2)), '')
+      out.push('Default settings (a period listed under "Application periods" may replace them):', '', ...codeBlock('json', JSON.stringify(prompt.configuration!.default, null, 2)), '')
     }
     const validate = publishedSource(`prompt ${key} validate`, prompt.validate, unparsed)
     if (validate) {
@@ -277,5 +299,13 @@ export function renderApplicantGuide (): string {
   }
 
   if (unparsed.length) console.warn(`Applicant guide: source withheld because it could not be parsed for comment removal: ${unparsed.join(', ')}`)
-  return out.join('\n')
+  return {
+    preamble,
+    body: out.join('\n'),
+    scope: {
+      programs: programs.map(({ program, requirements: reqs }) => ({ key: program.key, ...resolveProgramLabels(program), requirementKeys: reqs.map(req => req.key) })),
+      requirements,
+      prompts
+    }
+  }
 }

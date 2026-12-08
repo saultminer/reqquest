@@ -1,5 +1,10 @@
 type Access {
   """
+  The applicant guide for AI agents is being served at /help/applicant-guide.md. Not a permission: the guide is public. The UI offers applicants a way to hand it to their AI assistant when this is true.
+  """
+  applicantGuide: Boolean!
+
+  """
   Current user may create a new app request on behalf of another user and should be shown the Create App Request button on the reviewer dashboard or main app request list.
   """
   createAppRequestOther: Boolean!
@@ -1007,6 +1012,11 @@ type Application {
   The reason the application was restored after previously being rescinded
   """
   restoredReason: String
+
+  """
+  The abbreviated name of the program this application is for, for compact displays such as a dashboard column. Falls back to the title when no short title is set.
+  """
+  shortTitle: String!
   status: ApplicationStatus!
 
   """
@@ -1326,7 +1336,7 @@ type Configuration {
   fetchedData: JsonData
 
   """
-  The key being configured. Could be a requirement, prompt, or program key. A program's configuration holds its per-period title and navTitle overrides.
+  The key being configured. Could be a requirement, prompt, or program key. A program's configuration holds its per-period title, navTitle and shortTitle overrides.
   """
   key: String!
 }
@@ -1833,7 +1843,7 @@ type PeriodProgram {
   applicantDescription: String
 
   """
-  The configuration for this program in the period, which holds its title and navTitle overrides.
+  The configuration for this program in the period, which holds its title, navTitle and shortTitle overrides.
   """
   configuration: Configuration!
 
@@ -1850,6 +1860,11 @@ type PeriodProgram {
   navTitle: String!
   period: Period!
   requirements: [PeriodProgramRequirement!]!
+
+  """
+  An abbreviated name for the program, for compact displays such as a dashboard column. Falls back to the title when no short title is set.
+  """
+  shortTitle: String!
   title: String!
 }
 
@@ -1952,6 +1967,11 @@ type Program {
   eligibilityDescription: String
   key: ID!
   navTitle: String!
+
+  """
+  An abbreviated name for the program, for compact displays such as a dashboard column. Falls back to the title when no short title is set.
+  """
+  shortTitle: String!
   title: String!
 }
 

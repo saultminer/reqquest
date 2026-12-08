@@ -105,7 +105,8 @@ export interface AppDefinition {
   /**
    * Publish a Markdown guide for AI agents at `GET /help/applicant-guide.md`, so an applicant can ask
    * their own agent what a prompt means or what to do next. It is rendered once at startup from your
-   * program, requirement and prompt definitions. The UI redirects `/help/applicant-guide.md` to it.
+   * program, requirement and prompt definitions, and a section per application period is added from
+   * the database (refreshed every 8 hours). The UI redirects `/help/applicant-guide.md` to it.
    *
    * Off by default because the route requires no login and the guide publishes your applicant-side
    * rules: titles, descriptions, default configuration, and the source of each applicant-facing
@@ -113,6 +114,15 @@ export interface AppDefinition {
    * (PREAPPROVAL, APPROVAL, workflow) and their prompts are not described. An applicant rule that
    * reads staff-provided data is still published in full, so it shows that staff prompt's key and
    * how its answer is used.
+   *
+   * For each reviewed period that is open or has not opened yet it also publishes the period's name
+   * and dates, the program names in effect, which programs and applicant requirements are switched
+   * off, and applicant-side settings that differ from the defaults. Unreviewed and closed periods
+   * are left out.
+   *
+   * Turning this on also adds an entry to the UI's profile menu, for applicants, that gives them a
+   * prompt pointing their own AI assistant at the guide. There is no separate UI switch; the UI's
+   * `aiAssistantMenuLabel` only changes the entry's text.
    *
    * If you authenticate with `authenticateAll`, add `/help/applicant-guide.md` to `exceptRoutes` or
    * the route will answer 401.

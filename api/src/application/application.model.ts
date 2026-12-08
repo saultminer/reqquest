@@ -136,9 +136,10 @@ export class Application {
     this.statusReason = row.computedStatusReason
     this.awaitingCorrection = !!row.computedAwaitingCorrection
     this.ineligiblePreSubmit = !!row.ineligiblePreSubmit
-    const { title, navTitle } = resolveProgramLabels(this.program, parseProgramLabels(row.programLabels))
+    const { title, navTitle, shortTitle } = resolveProgramLabels(this.program, parseProgramLabels(row.programLabels))
     this.title = title
     this.navTitle = navTitle
+    this.shortTitle = shortTitle
     this.applicantDescription = this.program.applicantDescription
     this.eligibilityDescription = this.program.eligibilityDescription
     this.authorizationKeys = { program: [this.program.key] }
@@ -180,6 +181,9 @@ export class Application {
 
   @Field({ description: 'The navigation title of the program this application is for.' })
   navTitle: string
+
+  @Field({ description: 'The abbreviated name of the program this application is for, for compact displays such as a dashboard column. Falls back to the title when no short title is set.' })
+  shortTitle: string
 
   @Field({ nullable: true, description: 'A brief description, written for applicants, of the program this application is for.' })
   applicantDescription?: string

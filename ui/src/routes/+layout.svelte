@@ -1,6 +1,6 @@
 <script lang="ts">
   import { PUBLIC_ENVIRONMENT } from '$env/static/public'
-  import { api, reloadOnNewVersion } from '$internal'
+  import { AiAssistantDialog, api, reloadOnNewVersion } from '$internal'
   import { UIShell, ErrorPage } from '@txstate-mws/carbon-svelte'
   import { unifiedAuth } from '@txstate-mws/sveltekit-utils'
   import Dashboard from 'carbon-icons-svelte/lib/Dashboard.svelte'
@@ -17,6 +17,10 @@
 
   export let data: LayoutData
   $: ({ access, layoutError, canImpersonate } = data)
+  // shown only when the API says the guide is being served; the UI has no switch of its own
+  const aiAssistantLabel = uiRegistry.config.aiAssistantMenuLabel ?? 'Ask an AI assistant'
+  let aiAssistantOpen = false
+  $: aiAssistantLinks = access?.applicantGuide && access.viewApplicantDashboard ? [{ label: aiAssistantLabel, onClick: () => { aiAssistantOpen = true } }] : []
   const userProfileName = [access?.user?.fullname.slice(0, access?.user?.fullname.indexOf(' ')), access?.user?.fullname.slice(access?.user?.fullname.indexOf(' ') + 1)]
 </script>
 
@@ -110,7 +114,7 @@
     ...(uiRegistry.config.extraNavItems ?? [])
   ]
 }}
-profilelinks={[...(uiRegistry.config.profileLinks ?? []), { label: 'Logout', onClick: () => unifiedAuth.logout(api) }]}
+profilelinks={[...aiAssistantLinks, ...(uiRegistry.config.profileLinks ?? []), { label: 'Logout', onClick: () => unifiedAuth.logout(api) }]}
 userProfile={{firstName: userProfileName?.[0] ?? access?.user?.login ?? '', lastName: userProfileName?.[1] ?? ''}}
 impersonate={{
   canImpersonate: !!canImpersonate && !!uiRegistry.config.userLookup, // only show impersonation option if user has permission and userLookup function is provided
@@ -138,3 +142,6 @@ impersonate={{
     <slot />
   {/if}
 </UIShell>
+{#if aiAssistantLinks.length}
+  <AiAssistantDialog bind:open={aiAssistantOpen} title={aiAssistantLabel} appName={uiRegistry.config.appName} />
+{/if}

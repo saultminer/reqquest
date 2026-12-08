@@ -115,6 +115,7 @@
       <p class="mb-4">These names apply to this period only. Leave a field blank to use the program's default name.</p>
       <FieldTextInput path="title" labelText="Title" placeholder={editingConfigurationDef.title} maxlength={255} />
       <FieldTextInput path="navTitle" labelText="Navigation title" helperText="Shorter name shown in navigation. Defaults to the title above when blank." placeholder={'navTitle' in editingConfigurationDef ? editingConfigurationDef.navTitle : undefined} maxlength={255} />
+      <FieldTextInput path="shortTitle" labelText="Short title" helperText="Abbreviated name shown in the Programs column on dashboards. Defaults to the title above when blank." placeholder={'shortTitle' in editingConfigurationDef ? editingConfigurationDef.shortTitle : undefined} maxlength={255} />
     </PanelFormDialog>
   {:else if editingConfigurationType === 'prompt'}
     {@const def = uiRegistry.getPrompt(editingConfigurationDef.key)}

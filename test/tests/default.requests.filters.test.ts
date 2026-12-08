@@ -200,7 +200,9 @@ test.describe.serial('All Applications filters and list', { tag: '@default' }, (
 
     const programCell = row.locator('.column-list-col.program')
     await expect(programCell).toContainText('Adopt a Dog')
-    await expect(programCell).toContainText('Adopt a Cat')
+    // the cat program defines a shortTitle, which the inline cell uses; the dog program falls back to its title
+    await expect(programCell).toContainText('Cat')
+    await expect(programCell).not.toContainText('Adopt a Cat')
     await expect(programCell.locator('[role="listitem"].bx--tag', { hasText: 'Pending' })).toHaveCount(2)
 
     await expect(row.locator('.column-list-col.dateSubmitted div')).toHaveCount(2)

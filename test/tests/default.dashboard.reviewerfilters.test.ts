@@ -177,7 +177,9 @@ test.describe.serial('Reviewer dashboard tabs and list', { tag: '@default' }, ()
     // two programs render inline: title followed by its status tag
     const programCell = row.locator('.column-list-col.program')
     await expect(programCell).toContainText('Adopt a Dog')
-    await expect(programCell).toContainText('Adopt a Cat')
+    // the cat program defines a shortTitle, which the inline cell uses; the dog program falls back to its title
+    await expect(programCell).toContainText('Cat')
+    await expect(programCell).not.toContainText('Adopt a Cat')
     await expect(programCell.locator('[role="listitem"].bx--tag', { hasText: 'Pending' })).toHaveCount(2)
     await expect(programCell.locator('.bx--tag', { hasText: /programs$/ })).toHaveCount(0)
 

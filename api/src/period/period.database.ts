@@ -493,7 +493,7 @@ export interface ProgramNameConflict {
   /** the program that holds it */
   otherKey: string
   /**
-   * code: it is the other program's title or navTitle in its definition
+   * code: it is the other program's title, navTitle or shortTitle in its definition
    * locked: a period that has app requests uses it - configuration there can no longer change, so it never frees up
    * unlocked: a period that can still be configured uses it right now - it frees up once removed there
    */
@@ -504,7 +504,7 @@ export interface ProgramNameConflict {
 /**
  * Which of `names` belong to a program other than `programKey`, so that a name only ever means one
  * program. A name is held by another program when it is
- * - that program's title or navTitle in code,
+ * - that program's title, navTitle or shortTitle in code,
  * - its label in a locked period (one with app requests) - permanently, as that history is frozen, or
  * - its label in an unlocked period, but only while it is still there. Every unlocked period counts,
  *   not just the one being edited, otherwise two periods could each give the name to a different
@@ -526,6 +526,7 @@ export async function findProgramNameConflicts (programKey: string, names: (stri
   for (const program of programRegistry.list()) {
     claim(program.key, program.title, 'code')
     claim(program.key, program.navTitle, 'code')
+    claim(program.key, program.shortTitle, 'code')
   }
   const otherKeys = programRegistry.keys().filter(key => key !== programKey)
   if (otherKeys.length) {
@@ -543,6 +544,7 @@ export async function findProgramNameConflicts (programKey: string, names: (stri
       const source = row.locked ? 'locked' : 'unlocked'
       claim(row.definitionKey, labels?.title, source, row.periodName)
       claim(row.definitionKey, labels?.navTitle, source, row.periodName)
+      claim(row.definitionKey, labels?.shortTitle, source, row.periodName)
     }
   }
   return conflicts

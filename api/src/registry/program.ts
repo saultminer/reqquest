@@ -44,6 +44,18 @@ export interface ProgramDefinition {
    */
   navTitle?: string
   /**
+   * An abbreviated name for the program, for places where several programs share one cell, such as
+   * the Programs column on the reviewer dashboard and the All Applications screen.
+   *
+   * Like `title`, it can be overridden per period and must not match another program's name. When
+   * neither the definition nor the period sets one, the program's title in that period is used. For
+   * the short title in a given period, use `Application.shortTitle` or `PeriodProgram.shortTitle`.
+   *
+   * When `appConfig.applicantGuide` is on, it is published in the guide as another name for the
+   * program, so an applicant's AI assistant recognises it.
+   */
+  shortTitle?: string
+  /**
    * A brief description of the program, written for applicants. Shown in applicant-facing
    * screens where the program title alone doesn't carry enough context, such as the tooltip
    * on the applicant's program review screen.

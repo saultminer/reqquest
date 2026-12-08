@@ -4,7 +4,8 @@ interface PeriodProgramLabels {
   key: string
   title: string
   navTitle: string
-  configuration: { data: { title?: string, navTitle?: string }, actions: { update: boolean } }
+  shortTitle: string
+  configuration: { data: { title?: string, navTitle?: string, shortTitle?: string }, actions: { update: boolean } }
 }
 
 const programsQuery = `
@@ -15,6 +16,7 @@ const programsQuery = `
         key
         title
         navTitle
+        shortTitle
         configuration {
           data
           actions { update }
@@ -64,6 +66,9 @@ test.describe.serial('Per-period program labels', { tag: '@default' }, () => {
     const dog = (await getPrograms(adminRequest, periodId)).find(p => p.key === programKey)!
     expect(dog.title).toEqual('Adopt a Dog')
     expect(dog.navTitle).toEqual('Adopt a Dog')
+    // no short title in code, so it falls back to the title; the cat program defines one
+    expect(dog.shortTitle).toEqual('Adopt a Dog')
+    expect((await getPrograms(adminRequest, periodId)).find(p => p.key === 'adopt_a_cat_program')!.shortTitle).toEqual('Cat')
     expect(dog.configuration.data).toEqual({})
     expect(dog.configuration.actions.update).toEqual(true)
   })
@@ -75,6 +80,7 @@ test.describe.serial('Per-period program labels', { tag: '@default' }, () => {
     const dog = (await getPrograms(adminRequest, periodId)).find(p => p.key === programKey)!
     expect(dog.title).toEqual('Canine Companions')
     expect(dog.navTitle).toEqual('Canine Companions')
+    expect(dog.shortTitle).toEqual('Canine Companions')
   })
 
   test('Admin - a navigation title override is used when present', async ({ adminRequest }) => {
@@ -82,6 +88,24 @@ test.describe.serial('Per-period program labels', { tag: '@default' }, () => {
     const dog = (await getPrograms(adminRequest, periodId)).find(p => p.key === programKey)!
     expect(dog.title).toEqual('Canine Companions')
     expect(dog.navTitle).toEqual('Dogs')
+  })
+
+  test('Admin - a short title override is used when present, and a code short title outlives a title override', async ({ adminRequest }) => {
+    const { updateConfiguration } = await adminRequest.graphql<{ updateConfiguration: { success: boolean, configuration: { data: any } } }>(updateQuery, { periodId, key: programKey, data: { title: 'Canine Companions', navTitle: 'Dogs', shortTitle: '  K9  ' }, validateOnly: false })
+    expect(updateConfiguration.configuration.data).toEqual({ title: 'Canine Companions', navTitle: 'Dogs', shortTitle: 'K9' })
+    const dog = (await getPrograms(adminRequest, periodId)).find(p => p.key === programKey)!
+    expect(dog.title).toEqual('Canine Companions')
+    expect(dog.navTitle).toEqual('Dogs')
+    expect(dog.shortTitle).toEqual('K9')
+
+    // the cat's short title comes from code: renaming the program keeps it, overriding it replaces it
+    await adminRequest.graphql(updateQuery, { periodId, key: 'adopt_a_cat_program', data: { title: 'Feline Friends' }, validateOnly: false })
+    expect((await getPrograms(adminRequest, periodId)).find(p => p.key === 'adopt_a_cat_program')!.shortTitle).toEqual('Cat')
+    await adminRequest.graphql(updateQuery, { periodId, key: 'adopt_a_cat_program', data: { shortTitle: 'Kitty' }, validateOnly: false })
+    const cat = (await getPrograms(adminRequest, periodId)).find(p => p.key === 'adopt_a_cat_program')!
+    expect(cat.title).toEqual('Adopt a Cat')
+    expect(cat.shortTitle).toEqual('Kitty')
+    await adminRequest.graphql(updateQuery, { periodId, key: 'adopt_a_cat_program', data: {}, validateOnly: false })
   })
 
   test('Admin - unknown label fields are rejected', async ({ adminRequest }) => {
@@ -101,6 +125,7 @@ test.describe.serial('Per-period program labels', { tag: '@default' }, () => {
     const dog = (await getPrograms(adminRequest, copyPeriodId)).find(p => p.key === programKey)!
     expect(dog.title).toEqual('Canine Companions')
     expect(dog.navTitle).toEqual('Dogs')
+    expect(dog.shortTitle).toEqual('K9')
   })
 
   test('Admin - a name used by one program cannot be given to another', async ({ adminRequest }) => {
@@ -125,6 +150,14 @@ test.describe.serial('Per-period program labels', { tag: '@default' }, () => {
     // another program's override navTitle
     const navResp = await save('adopt_a_cat_program', { navTitle: 'dogs' })
     expect(navResp.messages.some(m => m.arg === 'navTitle' && m.type === 'error')).toEqual(true)
+    // another program's override shortTitle, and a short title is checked against every kind of name
+    const shortResp = await save('adopt_a_cat_program', { shortTitle: 'k9' })
+    expect(shortResp.messages.some(m => m.arg === 'shortTitle' && m.type === 'error')).toEqual(true)
+    const shortVsTitle = await save('adopt_a_cat_program', { shortTitle: 'Canine Companions' })
+    expect(shortVsTitle.messages.some(m => m.arg === 'shortTitle' && m.type === 'error')).toEqual(true)
+    // another program's code shortTitle
+    const codeShortResp = await save(programKey, { title: 'Canine Companions', navTitle: 'Dogs', shortTitle: 'Cat' })
+    expect(codeShortResp.messages.find(m => m.arg === 'shortTitle' && m.type === 'error')?.message).toEqual('"Cat" is the default name of the program Adopt a Cat.')
     // another program's code title
     const codeResp = await save('adopt_a_cat_program', { title: 'Adopt a Dog' })
     expect(codeResp.messages.find(m => m.arg === 'title' && m.type === 'error')?.message).toEqual('"Adopt a Dog" is the default name of the program Adopt a Dog.')
@@ -178,18 +211,21 @@ test.describe.serial('Per-period program labels', { tag: '@default' }, () => {
   })
 
   test('Admin - blank labels revert to the code titles', async ({ adminRequest }) => {
-    const { updateConfiguration } = await adminRequest.graphql<{ updateConfiguration: { success: boolean, configuration: { data: any } } }>(updateQuery, { periodId, key: programKey, data: { title: '', navTitle: '   ' }, validateOnly: false })
+    const { updateConfiguration } = await adminRequest.graphql<{ updateConfiguration: { success: boolean, configuration: { data: any } } }>(updateQuery, { periodId, key: programKey, data: { title: '', navTitle: '   ', shortTitle: ' ' }, validateOnly: false })
     expect(updateConfiguration.success).toEqual(true)
     expect(updateConfiguration.configuration.data).toEqual({})
     const dog = (await getPrograms(adminRequest, periodId)).find(p => p.key === programKey)!
     expect(dog.title).toEqual('Adopt a Dog')
     expect(dog.navTitle).toEqual('Adopt a Dog')
+    expect(dog.shortTitle).toEqual('Adopt a Dog')
   })
 
   test('Admin - labels lock once a period has app requests', async ({ adminRequest, applicantRequest }) => {
     // the applicant's own request, since an unsubmitted request is not visible to admins
-    const { appRequests } = await applicantRequest.graphql<{ appRequests: { period: { id: string } }[] }>('query { appRequests { period { id } } }')
+    const { appRequests } = await applicantRequest.graphql<{ appRequests: { period: { id: string }, applications: { programKey: string, title: string, shortTitle: string }[] }[] }>('query { appRequests { period { id } applications { programKey title shortTitle } } }')
     expect(appRequests.length).toBeGreaterThan(0)
+    // applications carry the short title too, which is what the dashboards read
+    for (const application of appRequests[0].applications) expect(application.shortTitle).toEqual(application.programKey === 'adopt_a_cat_program' ? 'Cat' : application.title)
     const lockedPeriodId = String(appRequests[0].period.id)
     const programs = await getPrograms(adminRequest, lockedPeriodId)
     for (const program of programs) expect(program.configuration.actions.update).toEqual(false)

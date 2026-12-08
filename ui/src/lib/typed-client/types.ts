@@ -21,6 +21,9 @@ export default {
     ],
     "types": {
         "Access": {
+            "applicantGuide": [
+                48
+            ],
             "createAppRequestOther": [
                 48
             ],
@@ -931,6 +934,9 @@ export default {
                 45
             ],
             "restoredReason": [
+                95
+            ],
+            "shortTitle": [
                 95
             ],
             "status": [
@@ -2033,6 +2039,9 @@ export default {
             "requirements": [
                 78
             ],
+            "shortTitle": [
+                95
+            ],
             "title": [
                 95
             ],
@@ -2145,6 +2154,9 @@ export default {
                 56
             ],
             "navTitle": [
+                95
+            ],
+            "shortTitle": [
                 95
             ],
             "title": [

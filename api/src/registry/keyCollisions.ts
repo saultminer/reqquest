@@ -64,11 +64,12 @@ export function normalizeProgramName (name: string) {
 }
 
 /**
- * Fails startup when two program definitions share a title or navTitle, `pastPrograms` included.
+ * Fails startup when two program definitions share a title, navTitle or shortTitle, `pastPrograms`
+ * included.
  *
  * Grants are issued against programs by name, and per-period renames are checked against these same
  * names (see `findProgramNameConflicts`), so a name must only ever belong to one program. A program
- * may of course use the same name for its own title and navTitle. Workflow stage titles are not
+ * may of course use the same name for its own title, navTitle and shortTitle. Workflow stage titles are not
  * program names and are not checked.
  *
  * Call after `navTitle ??= title` has been applied, so a defaulted navTitle is compared too.
@@ -76,7 +77,7 @@ export function normalizeProgramName (name: string) {
 export function assertNoProgramTitleCollisions () {
   const owners = new Map<string, { names: Set<string>, programs: { key: string, title: string }[] }>()
   for (const program of programRegistry.list()) {
-    for (const name of new Set([program.title, program.navTitle].filter(Boolean) as string[])) {
+    for (const name of new Set([program.title, program.navTitle, program.shortTitle].filter(Boolean) as string[])) {
       const normalized = normalizeProgramName(name)
       const entry = owners.get(normalized) ?? { names: new Set<string>(), programs: [] }
       entry.names.add(name)
@@ -92,6 +93,6 @@ export function assertNoProgramTitleCollisions () {
     .map(({ names, programs }) => `  '${[...names].join("' / '")}'\n${programs.map(p => `      program ${p.key}: ${p.title}`).join('\n')}`)
     .join('\n')
   throw new Error(
-    `${collisions.length} program name collision${collisions.length === 1 ? '' : 's'}. A program's title and navTitle must not match another program's, compared ignoring case and extra spaces, so that a name only ever means one program:\n\n${detail}\n`
+    `${collisions.length} program name collision${collisions.length === 1 ? '' : 's'}. A program's title, navTitle and shortTitle must not match another program's, compared ignoring case and extra spaces, so that a name only ever means one program:\n\n${detail}\n`
   )
 }

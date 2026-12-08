@@ -18,7 +18,7 @@ export class PeriodProgramResolver {
     return ctx.svc(PeriodRequirementService).findByPeriodIdAndProgramKey(program.periodId, program.key)
   }
 
-  @FieldResolver(type => Configuration, { description: 'The configuration for this program in the period, which holds its title and navTitle overrides.' })
+  @FieldResolver(type => Configuration, { description: 'The configuration for this program in the period, which holds its title, navTitle and shortTitle overrides.' })
   async configuration (@Ctx() ctx: RQContext, @Root() program: PeriodProgram) {
     return ctx.svc(ConfigurationService).findByPeriodIdAndKey(program.periodId, program.key)
   }

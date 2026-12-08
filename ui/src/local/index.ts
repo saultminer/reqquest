@@ -197,7 +197,7 @@ import { api } from '$internal/api'
 import ApplicantPromptSkeleton from '$internal/components/ApplicantPromptSkeleton.svelte'
 import { GeneralTextSkeleton } from '@txstate-mws/carbon-svelte'
 
-const { appName, applicantDashboardIntroHeader, applicantDashboardIntroDetail, applicantDashboardRecentDays, applicantPromptPage, applicantPrograms, applicantReview, supportUrl, programs, requirements, prompts, userLookup, slots, profileLinks } = configureDemoInstanceParams()
+const { appName, applicantDashboardIntroHeader, applicantDashboardIntroDetail, applicantDashboardRecentDays, applicantPromptPage, applicantPrograms, applicantReview, supportUrl, aiAssistantMenuLabel, programs, requirements, prompts, userLookup, slots, profileLinks } = configureDemoInstanceParams()
 
 export const uiRegistry = new UIRegistry({
   appName,
@@ -208,6 +208,7 @@ export const uiRegistry = new UIRegistry({
   applicantPrograms,
   applicantReview,
   supportUrl,
+  aiAssistantMenuLabel,
   programs,
   requirements,
   prompts,
@@ -407,6 +408,7 @@ function configureDemoInstanceParams (): AnyUIConfig {
         supportButtonText: 'Contact us'
       },
       supportUrl: 'https://example.com/mentorship-support',
+      aiAssistantMenuLabel: 'Get help from your AI assistant',
       applicantDashboardRecentDays: 30,
       slots: {
         applicantDashboardIntroSlot: RCIntroPanelDefaultSlot,

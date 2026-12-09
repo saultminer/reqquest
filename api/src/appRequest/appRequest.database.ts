@@ -7,7 +7,7 @@ import { clone, isNotBlank, omit, stringify } from 'txstate-utils'
 import {
   ApplicationPhase, ApplicationRescindedStatus, ApplicationStatus, AppRequest, AppRequestActivity, AppRequestActivityFilters, AppRequestFilter,
   AppRequestPhase, AppRequestStatus, evaluateAppRequest, getApplications, getPeriodWorkflowStages, Pagination, PaginationInfoWithTotalItems, promptRegistry,
-  RQContext, type AppRequestData, advanceWorkflow, RequirementType, clearIneligiblePreSubmit, snapshotIneligiblePreSubmit
+  RQContext, type AppRequestData, advanceWorkflow, RequirementType, clearIneligiblePreSubmit, clearWorkflowStages, snapshotIneligiblePreSubmit
 } from '../internal.js'
 
 /**
@@ -367,6 +367,7 @@ export async function appRequestReturnToApplicant (appRequestId: number, dataVer
     const updated = await db.update('UPDATE app_requests SET phase = ?, submittedAt = NULL WHERE id = ?' + where, binds)
     if (!updated) throw new Error('Someone else is working on the same request and made changes since you loaded. Reload the page to try again.')
     await clearIneligiblePreSubmit(appRequestId, db)
+    await clearWorkflowStages(appRequestId, db)
     await evaluateAppRequest(appRequestId, db)
   })
 }

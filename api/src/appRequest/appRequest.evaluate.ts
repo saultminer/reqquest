@@ -389,6 +389,10 @@ function evaluateApplication (ctx: EvaluationContext, application: Application, 
   const buckets = bucketRequirements(ctx, application)
   const { sortedRequirements, displayedRequirements } = selectRequirements(phase, buckets)
 
+  // cleared across the whole application first: requirements this phase does not evaluate hold nothing
+  for (const requirement of ctx.reqLookup[application.id] ?? []) {
+    for (const prompt of ctx.promptLookup[requirement.id] ?? []) prompt.awaitingCorrection = false
+  }
   const { firstAwaitingCorrectionRequirement } = resolveRequirements(ctx, application, sortedRequirements, displayedRequirements, acc)
   application.awaitingCorrection = firstAwaitingCorrectionRequirement != null
 
@@ -495,7 +499,7 @@ function resolutionRequirements (phase: EvaluationPhase, buckets: RequirementBuc
 /**
  * Resolve each displayed requirement in order, tracking whether an earlier requirement has already
  * disqualified the application (which makes later prompts moot) and the first requirement holding
- * an invalidated prompt the user can currently reach.
+ * an invalidated prompt the application reaches. Each such prompt is marked `awaitingCorrection`.
  */
 function resolveRequirements (ctx: EvaluationContext, application: Application, sortedRequirements: ApplicationRequirement[], displayedRequirements: ApplicationRequirement[], acc: RequestAccumulators) {
   const promptsSeenInApplication = new Set<string>()
@@ -515,8 +519,10 @@ function resolveRequirements (ctx: EvaluationContext, application: Application, 
 
     if (disqualifying && isResolutionRequirement) applicationIsIneligible = true
 
-    if (isResolutionRequirement && firstAwaitingCorrectionRequirement == null && !promptsAreMoot && awaitingCorrection) {
-      firstAwaitingCorrectionRequirement = requirement
+    if (isResolutionRequirement && !promptsAreMoot && awaitingCorrection) {
+      firstAwaitingCorrectionRequirement ??= requirement
+      // recorded on the prompts themselves so a reviewer can be shown which answers hold this application back
+      for (const prompt of ctx.promptLookup[requirement.id] ?? []) prompt.awaitingCorrection = holdsForCorrection(prompt)
     }
   }
   return { firstAwaitingCorrectionRequirement }
@@ -608,8 +614,12 @@ function resolveRequirement (ctx: EvaluationContext, application: Application, r
 
   return {
     disqualifying: requirement.status === RequirementStatus.DISQUALIFYING,
-    awaitingCorrection: prompts.some(p => p.invalidated && p.visibility === PromptVisibility.AVAILABLE)
+    awaitingCorrection: prompts.some(holdsForCorrection)
   }
+}
+
+function holdsForCorrection (prompt: RequirementPrompt) {
+  return prompt.invalidated && prompt.visibility !== PromptVisibility.UNREACHABLE
 }
 
 /**

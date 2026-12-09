@@ -5,9 +5,9 @@
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import SidePanelOpenFilled from 'carbon-icons-svelte/lib/SidePanelOpenFilled.svelte'
   import { enumPromptVisibility, enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, phaseChangeSuccessMessage, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
-  import { isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
+  import { correctionHoldSummary, DEFAULT_INVALIDATED_REASON, isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
   import { FormInlineNotification, Panel, PanelFormDialog, TagSet } from '@txstate-mws/carbon-svelte'
-  import { Tooltip } from 'carbon-components-svelte'
+  import { InlineNotification, Tooltip } from 'carbon-components-svelte'
   import { uiRegistry } from '$local';
   import { Button } from 'carbon-components-svelte'
   import type { PageData } from '../../routes/requests/[id]/approve/[programKey]/$types'
@@ -377,6 +377,18 @@
             {@const large = editMode && def?.formMode !== 'full' ? def?.formMode === 'large' : def?.displayMode === 'large'}
             {@const dtid = `dt-title-${prompt.id}`}
             {@const disabled = isPromptDisabled(application, section, requirement, prompt)}
+            {#snippet correctionsCausedNotice()}
+              {#if prompt.correctionsCaused.length && !prompt.invalidated}
+                <InlineNotification class="corrections-caused" kind="warning" title="Correction required from the applicant" lowContrast hideCloseButton>
+                  <div class="corrections-caused-detail">
+                    {#each prompt.correctionsCaused as correction (correction.promptKey)}
+                      <div>{correction.title}: {correction.reason ?? DEFAULT_INVALIDATED_REASON}</div>
+                    {/each}
+                    <div>{correctionHoldSummary(prompt.correctionsCaused, application.title)}</div>
+                  </div>
+                </InlineNotification>
+              {/if}
+            {/snippet}
             {#snippet editButtons()}
               {#if prompt.actions.update}
                 {#if prompt.invalidated && !applicantRequirementTypes.has(requirement.type)}
@@ -429,6 +441,7 @@
                       <FormInlineNotification {message} />
                     {/each}
                   </Form>
+                  {@render correctionsCausedNotice()}
               {:else}
                 <div class="display-wrap">
                   <RenderDisplayComponent
@@ -445,6 +458,7 @@
                 {#if !large}
                   {@render editButtons()}
                 {/if}
+                {@render correctionsCausedNotice()}
               {/if}
             </dd>
           {/each}
@@ -544,6 +558,12 @@
     position: relative;
     border-bottom: 1px solid var(--cds-border-subtle);
     padding: 1rem 15px;
+  }
+  /* the notification lays its text out in a wrapping row; the list of corrections takes a row of its own under the title */
+  .corrections-caused-detail {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    line-height: 1.4;
   }
   .prompts dt.small {
     padding-right: 15px;

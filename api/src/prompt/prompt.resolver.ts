@@ -1,5 +1,5 @@
 import { Arg, Ctx, FieldResolver, Query, Resolver, Root } from 'type-graphql'
-import { ApplicationRequirementService, AppRequestService, JsonData, Prompt, promptRegistry, RequirementPrompt, RequirementPromptService, RQContext, ConfigurationService, Configuration, PeriodPrompt, PeriodPromptActions, RequirementPromptActions, PeriodPromptService, ApplicationRequirement, periodConfigCache } from '../internal.js'
+import { ApplicationRequirementService, AppRequestService, JsonData, Prompt, promptRegistry, RequirementPrompt, RequirementPromptService, RQContext, ConfigurationService, Configuration, PeriodPrompt, PeriodPromptActions, RequirementPromptActions, CorrectionCaused, PeriodPromptService, ApplicationRequirement, periodConfigCache } from '../internal.js'
 
 @Resolver(of => Prompt)
 export class PromptResolver {
@@ -65,6 +65,11 @@ export class RequirementPromptResolver {
   @FieldResolver(type => Boolean)
   async optOut (@Ctx() ctx: RQContext, @Root() requirementPrompt: RequirementPrompt) {
     return !!promptRegistry.get(requirementPrompt.key).optOut
+  }
+
+  @FieldResolver(type => [CorrectionCaused], { description: 'The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt\'s application from advancing. Empty for anyone not viewing as a reviewer.' })
+  async correctionsCaused (@Ctx() ctx: RQContext, @Root() requirementPrompt: RequirementPrompt) {
+    return await ctx.svc(RequirementPromptService).getCorrectionsCaused(requirementPrompt)
   }
 
   @FieldResolver(type => Boolean, { description: 'True when this row exists only because its requirement listed the prompt in `promptKeysNoDisplay`' })

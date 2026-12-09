@@ -23,6 +23,8 @@ export interface PromptRow {
   locked: 0 | 1
   invalidated: 0 | 1
   invalidatedReason: string | null
+  invalidatedByPromptKey?: string | null
+  awaitingCorrection?: 0 | 1
   visibility: PromptVisibility
   workflowStage?: string
   applicationWorkflowStage?: string
@@ -104,19 +106,19 @@ export async function getRequirementPrompts (filter: RequirementPromptFilter, td
 }
 
 export async function setRequirementPromptValid (prompt: RequirementPrompt, tdb: Queryable = db) {
-  await tdb.update('UPDATE requirement_prompts SET invalidated = 0, invalidatedReason = NULL WHERE appRequestId = ? AND promptKey = ?', [prompt.appRequestInternalId, prompt.key])
+  await tdb.update('UPDATE requirement_prompts SET invalidated = 0, invalidatedReason = NULL, invalidatedByPromptKey = NULL WHERE appRequestId = ? AND promptKey = ?', [prompt.appRequestInternalId, prompt.key])
 }
 
-export async function setRequirementPromptsInvalid (appRequestInternalId: number, invalidateResponses: InvalidatedResponse[], tdb: Queryable = db) {
+export async function setRequirementPromptsInvalid (appRequestInternalId: number, invalidateResponses: InvalidatedResponse[], invalidatedByPromptKey: string, tdb: Queryable = db) {
   for (const r of invalidateResponses) {
-    await tdb.update('UPDATE requirement_prompts SET invalidated = 1, invalidatedReason = ? WHERE appRequestId = ? AND promptKey = ? AND answered = 1', [r.reason, appRequestInternalId, r.promptKey])
+    await tdb.update('UPDATE requirement_prompts SET invalidated = 1, invalidatedReason = ?, invalidatedByPromptKey = ? WHERE appRequestId = ? AND promptKey = ? AND answered = 1', [r.reason, invalidatedByPromptKey, appRequestInternalId, r.promptKey])
   }
 }
 
 export async function setRequirementPromptsValid (appRequestInternalId: number, promptKeys: string[], tdb: Queryable = db) {
   if (promptKeys.length === 0) return
   const binds: any[] = [appRequestInternalId]
-  await tdb.update(`UPDATE requirement_prompts SET invalidated = 0, invalidatedReason = NULL WHERE appRequestId = ? AND promptKey IN (${tdb.in(binds, promptKeys)})`, binds)
+  await tdb.update(`UPDATE requirement_prompts SET invalidated = 0, invalidatedReason = NULL, invalidatedByPromptKey = NULL WHERE appRequestId = ? AND promptKey IN (${tdb.in(binds, promptKeys)})`, binds)
 }
 
 /**
@@ -163,12 +165,13 @@ export function promptComputedRow (prompt: RequirementPrompt) {
     visibility: prompt.visibility,
     answered: prompt.answered ? 1 : 0,
     moot: prompt.moot ? 1 : 0,
-    locked: prompt.locked ? 1 : 0
+    locked: prompt.locked ? 1 : 0,
+    awaitingCorrection: prompt.awaitingCorrection ? 1 : 0
   }
 }
 
 export async function updatePromptComputed (prompts: RequirementPrompt[], db: Queryable) {
-  await bulkUpdateById(db, 'requirement_prompts', ['visibility', 'answered', 'moot', 'locked'], prompts.map(promptComputedRow))
+  await bulkUpdateById(db, 'requirement_prompts', ['visibility', 'answered', 'moot', 'locked', 'awaitingCorrection'], prompts.map(promptComputedRow))
 }
 
 function processPeriodPromptFilters (filter: PeriodPromptFilters) {

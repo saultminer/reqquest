@@ -386,7 +386,7 @@ export interface Application {
     actions: ApplicationActions
     /** A brief description, written for applicants, of the program this application is for. */
     applicantDescription: (Scalars['String'] | null)
-    /** True when at least one reachable prompt on this application has been invalidated and must be re-answered. Status is still computed from the answers on file, so pair status displays with this flag to indicate that a correction is outstanding. */
+    /** True when at least one prompt this application reaches has been invalidated and must be re-answered, including a prompt shared with an earlier application. Those prompts have `awaitingCorrection` true themselves. Status is still computed from the answers on file, so pair status displays with this flag to indicate that a correction is outstanding. */
     awaitingCorrection: Scalars['Boolean']
     /** True when this program has a non-blocking workflow stage that is still editable once the appRequest reaches WORKFLOW_NONBLOCKING, so a reviewer finishes it there with completeApplication. False when the program has no non-blocking stages, or every one of them reaches its nonBlockingSunset by then: such an application is finished by its last review or blocking workflow advance and goes to COMPLETE on its own. */
     completesAfterNonBlocking: Scalars['Boolean']
@@ -583,6 +583,22 @@ export interface ConfigurationAccess {
     update: Scalars['Boolean']
     view: Scalars['Boolean']
     __typename: 'ConfigurationAccess'
+}
+
+
+/** An answer on the same app request that was invalidated by the answer to this prompt, and what that correction is holding up. */
+export interface CorrectionCaused {
+    /** True when the invalidated answer keeps this prompt's own application from advancing. False when that application does not rest on it: an earlier requirement already disqualified the application, or it does not reach the invalidated prompt. */
+    holdsApplication: Scalars['Boolean']
+    /** Titles of the other applications on the request that the invalidated answer keeps from advancing. */
+    otherProgramsHeld: Scalars['String'][]
+    /** The key of the prompt that was invalidated. */
+    promptKey: Scalars['String']
+    /** The reason given for the invalidation. */
+    reason: (Scalars['String'] | null)
+    /** The title of the prompt that was invalidated. */
+    title: Scalars['String']
+    __typename: 'CorrectionCaused'
 }
 
 
@@ -940,8 +956,12 @@ export interface RequirementPrompt {
     actions: RequirementPromptActions
     /** Whether the prompt has been answered on this request. Note that the answer may be marked invalidated, which means that even though it has been answered, the current answer can't be used and the user needs to answer it again. */
     answered: Scalars['Boolean']
+    /** True when this prompt is invalidated and that is keeping its application from advancing: the application reaches the prompt under a requirement that still decides its outcome. An invalidated prompt can be false here, when an earlier requirement already disqualified the application or the prompt is not reached in it. Computed by every evaluation, per application, so a prompt shared by several applications is true in each one it holds. */
+    awaitingCorrection: Scalars['Boolean']
     /** The configuration data for this prompt in the app request's period. */
     configurationData: Scalars['JsonData']
+    /** The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer. */
+    correctionsCaused: CorrectionCaused[]
     /** The data that has been gathered from the user in response to this prompt. The schema is controlled by the question's implementation. */
     data: (Scalars['JsonData'] | null)
     /** A brief description of the prompt. This should be shown to administrators to help explain the full meaning of the prompt while assigning permissions or editing its configuration. */
@@ -955,6 +975,8 @@ export interface RequirementPrompt {
     id: Scalars['ID']
     /** When true, this prompt has been invalidated by the answer to another prompt. The `answered` field will remain true so be sure to check this field as well when determining whether the prompt is complete. */
     invalidated: Scalars['Boolean']
+    /** If the prompt has been invalidated, the key of the prompt whose answer invalidated it. Null when the prompt is not invalidated, or was invalidated before this was recorded. */
+    invalidatedByPromptKey: (Scalars['String'] | null)
     /** If the prompt has been invalidated, this may contain a reason why. It should be displayed to the user. */
     invalidatedReason: (Scalars['String'] | null)
     /** A human and machine readable identifier for the prompt. Will be used to match prompt data with UI and API code that handles it. */
@@ -1566,7 +1588,7 @@ export interface ApplicationGenqlSelection{
     actions?: ApplicationActionsGenqlSelection
     /** A brief description, written for applicants, of the program this application is for. */
     applicantDescription?: boolean | number
-    /** True when at least one reachable prompt on this application has been invalidated and must be re-answered. Status is still computed from the answers on file, so pair status displays with this flag to indicate that a correction is outstanding. */
+    /** True when at least one prompt this application reaches has been invalidated and must be re-answered, including a prompt shared with an earlier application. Those prompts have `awaitingCorrection` true themselves. Status is still computed from the answers on file, so pair status displays with this flag to indicate that a correction is outstanding. */
     awaitingCorrection?: boolean | number
     /** True when this program has a non-blocking workflow stage that is still editable once the appRequest reaches WORKFLOW_NONBLOCKING, so a reviewer finishes it there with completeApplication. False when the program has no non-blocking stages, or every one of them reaches its nonBlockingSunset by then: such an application is finished by its last review or blocking workflow advance and goes to COMPLETE on its own. */
     completesAfterNonBlocking?: boolean | number
@@ -1762,6 +1784,23 @@ keys?: (Scalars['String'][] | null),
 periodCodes?: (Scalars['String'][] | null),
 /** Return configurations for these period IDs. */
 periodIds?: (Scalars['ID'][] | null)}
+
+
+/** An answer on the same app request that was invalidated by the answer to this prompt, and what that correction is holding up. */
+export interface CorrectionCausedGenqlSelection{
+    /** True when the invalidated answer keeps this prompt's own application from advancing. False when that application does not rest on it: an earlier requirement already disqualified the application, or it does not reach the invalidated prompt. */
+    holdsApplication?: boolean | number
+    /** Titles of the other applications on the request that the invalidated answer keeps from advancing. */
+    otherProgramsHeld?: boolean | number
+    /** The key of the prompt that was invalidated. */
+    promptKey?: boolean | number
+    /** The reason given for the invalidation. */
+    reason?: boolean | number
+    /** The title of the prompt that was invalidated. */
+    title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
 
 
 /** This represents an index as registered by one of the project's prompt definitions. */
@@ -2210,8 +2249,12 @@ export interface RequirementPromptGenqlSelection{
     actions?: RequirementPromptActionsGenqlSelection
     /** Whether the prompt has been answered on this request. Note that the answer may be marked invalidated, which means that even though it has been answered, the current answer can't be used and the user needs to answer it again. */
     answered?: boolean | number
+    /** True when this prompt is invalidated and that is keeping its application from advancing: the application reaches the prompt under a requirement that still decides its outcome. An invalidated prompt can be false here, when an earlier requirement already disqualified the application or the prompt is not reached in it. Computed by every evaluation, per application, so a prompt shared by several applications is true in each one it holds. */
+    awaitingCorrection?: boolean | number
     /** The configuration data for this prompt in the app request's period. */
     configurationData?: boolean | number
+    /** The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer. */
+    correctionsCaused?: CorrectionCausedGenqlSelection
     /** The data that has been gathered from the user in response to this prompt. The schema is controlled by the question's implementation. */
     data?: { __args: {
     /** Provide the schemaVersion at the time the UI was built. Will throw an error if the client is too old, so it knows to refresh. */
@@ -2229,6 +2272,8 @@ export interface RequirementPromptGenqlSelection{
     id?: boolean | number
     /** When true, this prompt has been invalidated by the answer to another prompt. The `answered` field will remain true so be sure to check this field as well when determining whether the prompt is complete. */
     invalidated?: boolean | number
+    /** If the prompt has been invalidated, the key of the prompt whose answer invalidated it. Null when the prompt is not invalidated, or was invalidated before this was recorded. */
+    invalidatedByPromptKey?: boolean | number
     /** If the prompt has been invalidated, this may contain a reason why. It should be displayed to the user. */
     invalidatedReason?: boolean | number
     /** A human and machine readable identifier for the prompt. Will be used to match prompt data with UI and API code that handles it. */
@@ -2579,6 +2624,14 @@ export interface ValidatedResponseGenqlSelection{
     export const isConfigurationAccess = (obj?: { __typename?: any } | null): obj is ConfigurationAccess => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isConfigurationAccess"')
       return ConfigurationAccess_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const CorrectionCaused_possibleTypes: string[] = ['CorrectionCaused']
+    export const isCorrectionCaused = (obj?: { __typename?: any } | null): obj is CorrectionCaused => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isCorrectionCaused"')
+      return CorrectionCaused_possibleTypes.includes(obj.__typename)
     }
     
 

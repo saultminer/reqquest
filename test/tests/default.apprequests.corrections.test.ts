@@ -16,10 +16,11 @@ const yardReason = 'Need to test prestage with invalidated prompt'
 // other default specs give this applicant requests in periods of their own, so pick the dashboard card by period
 const periodCardSelector = '.max-w-\\[680px\\]'
 
-type PromptState = { id: number, key: string, invalidated: boolean, invalidatedReason: string | null }
+type CorrectionCaused = { promptKey: string, title: string, reason: string | null, holdsApplication: boolean, otherProgramsHeld: string[] }
+type PromptState = { id: number, key: string, invalidated: boolean, invalidatedReason: string | null, invalidatedByPromptKey: string | null, awaitingCorrection: boolean, correctionsCaused: CorrectionCaused[] }
 async function promptsByKey (graphql: Graphql, appRequestId: number, key: string) {
   const response = await graphql<{ appRequests?: { applications: { requirements: { prompts: PromptState[] }[] }[] }[], errors?: { message: string }[] }>(`
-    query ($ids: [ID!]) { appRequests(filter: { ids: $ids }) { applications { requirements { prompts { id key invalidated invalidatedReason } } } } }
+    query ($ids: [ID!]) { appRequests(filter: { ids: $ids }) { applications { requirements { prompts { id key invalidated invalidatedReason invalidatedByPromptKey awaitingCorrection correctionsCaused { promptKey title reason holdsApplication otherProgramsHeld } } } } } }
   `, { ids: [appRequestId] })
   if (!response.appRequests) throw new Error(`prompts query failed: ${JSON.stringify(response.errors)}`)
   const prompts = response.appRequests[0].applications.flatMap(a => a.requirements.flatMap(r => r.prompts.filter(p => p.key === key)))
@@ -63,7 +64,7 @@ test.describe.serial('Reviewer-initiated corrections reach the applicant when th
     await expectAction(applicantRequest.graphql, 'submitAppRequest', requestAction('submitAppRequest'), { appRequestId })
   })
 
-  test('Reviewer - an unsatisfactory vaccine record invalidates the applicant\'s upload', async ({ suRequest }) => {
+  test('Reviewer - an unsatisfactory vaccine record invalidates the applicant\'s upload', async ({ suRequest, suPage }) => {
     const [vaccineReview] = await promptsByKey(suRequest.graphql, appRequestId, 'vaccine_review_prompt')
     const data = { distemper: { satisfactory: false }, rabies: { satisfactory: true }, felineLeukemia: { satisfactory: true }, felineHIV: { satisfactory: true } }
     await expectAction(suRequest.graphql, 'updatePrompt', updatePromptMutation, { promptId: vaccineReview.id, data })
@@ -71,13 +72,30 @@ test.describe.serial('Reviewer-initiated corrections reach the applicant when th
     for (const prompt of await promptsByKey(suRequest.graphql, appRequestId, 'other_cats_vaccines_prompt')) {
       expect(prompt.invalidated).toEqual(true)
       expect(prompt.invalidatedReason).toEqual(vaccineReason)
+      // the answer that raised the correction is recorded, and the upload is marked as what holds the application
+      expect(prompt.invalidatedByPromptKey).toEqual('vaccine_review_prompt')
+      expect(prompt.awaitingCorrection).toEqual(true)
     }
+
+    // the reviewer is told, under the answer that caused it, what must be corrected and that it holds this program
+    const [review] = await promptsByKey(suRequest.graphql, appRequestId, 'vaccine_review_prompt')
+    expect(review.correctionsCaused).toHaveLength(1)
+    expect(review.correctionsCaused[0]).toMatchObject({ promptKey: 'other_cats_vaccines_prompt', reason: vaccineReason, holdsApplication: true, otherProgramsHeld: [] })
+    await suPage.goto(`/requests/${appRequestId}/approve/adopt_a_cat_program`)
+    const notice = suPage.locator('.corrections-caused')
+    await expect(notice).toHaveCount(1)
+    await expect(notice).toContainText('Correction required from the applicant')
+    await expect(notice).toContainText(`${review.correctionsCaused[0].title}: ${vaccineReason}`)
+    await expect(notice).toContainText('Review of Adopt a Cat cannot finish until this is corrected.')
   })
 
   test('Applicant - the correction is not shown while the request is still with the reviewer', async ({ applicantRequest, applicantPage }) => {
     for (const prompt of await promptsByKey(applicantRequest.graphql, appRequestId, 'other_cats_vaccines_prompt')) {
       expect(prompt.invalidated).toEqual(false)
       expect(prompt.invalidatedReason).toBeNull()
+      expect(prompt.invalidatedByPromptKey).toBeNull()
+      expect(prompt.awaitingCorrection).toEqual(false)
+      expect(prompt.correctionsCaused).toEqual([])
     }
 
     await applicantPage.goto('/dashboards/applicant')

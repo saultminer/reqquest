@@ -46,6 +46,10 @@ export async function clearIneligiblePreSubmit (appRequestId: number, tdb: Query
   await tdb.update('UPDATE applications SET ineligiblePreSubmit = 0 WHERE appRequestId = ?', [appRequestId])
 }
 
+export async function clearWorkflowStages (appRequestId: number, tdb: Queryable = db) {
+  await tdb.update('UPDATE applications SET workflowStage = NULL WHERE appRequestId = ?', [appRequestId])
+}
+
 async function getApplicationRows (filter: ApplicationFilter, tdb: Queryable) {
   const { where, binds } = processFilters(filter)
   const whereClause = where.length > 0 ? `WHERE (${where.join(') AND (')})` : ''

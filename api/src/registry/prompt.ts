@@ -384,14 +384,17 @@ export interface PromptDefinition<DataType = any, InputDataType = DataType, Pres
    */
   gatherConfigForApplicant?: (allPeriodConfig: Record<string, any>) => Record<string, any>
   /**
-   * A list of keys of other prompts that the person answering this prompt depends
-   * upon in order to answer this prompt. When the answer to any of these prompts
-   * changes, the answer to this prompt will be invalidated.
+   * A list of other prompts whose answers depend upon the answer to this prompt. When
+   * the answer to this prompt changes, the answer to each of them is invalidated and
+   * has to be given again.
    *
    * For instance, assume the reviewer is asked to verify one of the submitter's
    * uploaded documents. The reviewer does so and marks the document as verified. Then
    * the submitter changes the document. The reviewer should have to verify the document
-   * again.
+   * again, so the upload prompt lists the reviewer's verification prompt here.
+   *
+   * An invalidated answer holds every application on the request that reaches its
+   * prompt, including applications that share it as a duplicate.
    *
    * If the invalidation depends on the answer to the prompt, you can provide a function.
    * For instance, if we have a prompt asking for the reviewer to verify a document, and

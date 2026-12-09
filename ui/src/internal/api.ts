@@ -1100,6 +1100,13 @@ class API extends APIBase {
               moot: true,
               invalidated: true,
               invalidatedReason: true,
+              correctionsCaused: {
+                promptKey: true,
+                title: true,
+                reason: true,
+                holdsApplication: true,
+                otherProgramsHeld: true
+              },
               optOut: true,
               noDisplay: true,
               actions: {

@@ -87,6 +87,8 @@ export class RequirementPrompt extends Prompt {
     this.answered = !!row.answered
     this.invalidated = !!row.invalidated
     this.invalidatedReason = row.invalidatedReason ?? undefined
+    this.invalidatedByPromptKey = row.invalidatedByPromptKey ?? undefined
+    this.awaitingCorrection = !!row.awaitingCorrection
     this.visibility = row.visibility
     this.moot = !!row.moot
     this.locked = !!row.locked
@@ -116,6 +118,8 @@ export class RequirementPrompt extends Prompt {
       locked: prompt.locked ? 1 : 0,
       invalidated: prompt.invalidated ? 1 : 0,
       invalidatedReason: prompt.invalidatedReason ?? null,
+      invalidatedByPromptKey: prompt.invalidatedByPromptKey ?? null,
+      awaitingCorrection: prompt.awaitingCorrection ? 1 : 0,
       visibility: prompt.visibility,
       applicationPhase: prompt.applicationPhase,
       workflowStage: prompt.workflowStage
@@ -133,6 +137,12 @@ export class RequirementPrompt extends Prompt {
 
   @Field({ nullable: true, description: 'If the prompt has been invalidated, this may contain a reason why. It should be displayed to the user.' })
   invalidatedReason?: string
+
+  @Field({ nullable: true, description: 'If the prompt has been invalidated, the key of the prompt whose answer invalidated it. Null when the prompt is not invalidated, or was invalidated before this was recorded.' })
+  invalidatedByPromptKey?: string
+
+  @Field({ description: 'True when this prompt is invalidated and that is keeping its application from advancing: the application reaches the prompt under a requirement that still decides its outcome. An invalidated prompt can be false here, when an earlier requirement already disqualified the application or the prompt is not reached in it. Computed by every evaluation, per application, so a prompt shared by several applications is true in each one it holds.' })
+  awaitingCorrection: boolean
 
   @Field(type => PromptVisibility, { description: 'The visibility of the prompt on the request. This is used to determine whether the prompt should be shown to the user in the UI.' })
   visibility: PromptVisibility
@@ -166,6 +176,24 @@ export class RequirementPrompt extends Prompt {
 
 @ObjectType()
 export class RequirementPromptActions {}
+
+@ObjectType({ description: 'An answer on the same app request that was invalidated by the answer to this prompt, and what that correction is holding up.' })
+export class CorrectionCaused {
+  @Field({ description: 'The key of the prompt that was invalidated.' })
+  promptKey!: string
+
+  @Field({ description: 'The title of the prompt that was invalidated.' })
+  title!: string
+
+  @Field({ nullable: true, description: 'The reason given for the invalidation.' })
+  reason?: string
+
+  @Field({ description: 'True when the invalidated answer keeps this prompt\'s own application from advancing. False when that application does not rest on it: an earlier requirement already disqualified the application, or it does not reach the invalidated prompt.' })
+  holdsApplication!: boolean
+
+  @Field(type => [String], { description: 'Titles of the other applications on the request that the invalidated answer keeps from advancing.' })
+  otherProgramsHeld!: string[]
+}
 
 @InputType()
 export class RequirementPromptFilter {

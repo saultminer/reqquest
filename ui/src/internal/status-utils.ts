@@ -458,6 +458,17 @@ export function promptsNeedingCorrection<P extends { visibility: PromptVisibilit
   return prompts.filter(p => applicantVisiblePromptVisibilities.has(p.visibility) && !p.moot && p.invalidated)
 }
 
+
+// what a reviewer is told under an answer of theirs that sent other answers back for correction
+export function correctionHoldSummary (corrections: { holdsApplication: boolean, otherProgramsHeld: string[] }[], programTitle: string) {
+  const others = [...new Set(corrections.flatMap(c => c.otherProgramsHeld))]
+  const plural = corrections.length > 1
+  const here = corrections.some(c => c.holdsApplication)
+    ? `Review of ${programTitle} cannot finish until ${plural ? 'these are' : 'this is'} corrected.`
+    : `${plural ? 'These do' : 'This does'} not hold up the review of ${programTitle}.`
+  return others.length ? `${here} Also holding: ${others.join(', ')}.` : here
+}
+
 export const submissionRequirementTypes = new Set<RequirementType>([
   enumRequirementType.PREQUAL,
   enumRequirementType.QUALIFICATION,

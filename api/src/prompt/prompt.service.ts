@@ -22,6 +22,7 @@ import {
   ApplicationRequirementService,
   PromptStatusReason,
   PromptVisibility,
+  CorrectionCaused,
   type Application
 } from '../internal.js'
 import { DEFAULT_EXPIRY, SignedPackage, signJsonPackage, verifySignedJsonPackage } from '../util/crypto/hmac.js'
@@ -281,6 +282,27 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
     return this.mayViewAsReviewer(prompt)
   }
 
+  async getCorrectionsCaused (prompt: RequirementPrompt): Promise<CorrectionCaused[]> {
+    if (!this.mayViewAsReviewer(prompt)) return []
+    const appRequest = await this.svc(AppRequestService).findByInternalId(prompt.appRequestInternalId)
+    if (!appRequest) return []
+    const caused = (await this.raw.findByAppRequest(appRequest)).filter(p => p.invalidated && p.invalidatedByPromptKey === prompt.key)
+    if (!caused.length) return []
+    const applications = await this.svc(ApplicationService).findByAppRequest(appRequest)
+    const corrections = new Map<string, CorrectionCaused>()
+    for (const row of caused) {
+      if (!corrections.has(row.key)) corrections.set(row.key, { promptKey: row.key, title: row.title, reason: row.invalidatedReason, holdsApplication: false, otherProgramsHeld: [] })
+      if (!row.awaitingCorrection) continue
+      const correction = corrections.get(row.key)!
+      if (row.applicationInternalId === prompt.applicationInternalId) correction.holdsApplication = true
+      else {
+        const title = applications.find(a => a.internalId === row.applicationInternalId)?.title
+        if (title && !correction.otherProgramsHeld.includes(title)) correction.otherProgramsHeld.push(title)
+      }
+    }
+    return Array.from(corrections.values())
+  }
+
   mayViewForApplicant (prompt: RequirementPrompt) {
     return promptRegistry.isUserPrompt(prompt.key) || (prompt.definition.exposeToApplicant != null && prompt.appRequestDbPhase !== AppRequestPhase.SUBMITTED)
   }
@@ -348,6 +370,8 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
     const newPrompt = RequirementPrompt.clone(prompt)
     newPrompt.invalidated = false
     newPrompt.invalidatedReason = undefined
+    newPrompt.invalidatedByPromptKey = undefined
+    newPrompt.awaitingCorrection = false
     return newPrompt
   }
 
@@ -401,7 +425,7 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
         savedData = appRequestData[prompt.key]
         appRequestData[prompt.key] = processedData
         const promptsToInvalidate = promptRegistry.getInvalidatedPrompts(prompt.key, appRequestData, allConfigData)
-        await setRequirementPromptsInvalid(appRequest.internalId, promptsToInvalidate, db)
+        await setRequirementPromptsInvalid(appRequest.internalId, promptsToInvalidate, prompt.key, db)
         const promptsToRevalidate = promptRegistry.getRevalidatedPrompts(prompt.key, appRequestData, allConfigData)
         if (prompt.invalidated && overrideInvalidated) promptsToRevalidate.push(prompt.key) // used as a positive confirmation that this previously invalidated prompt requires no changes to be valid again
         await setRequirementPromptsValid(appRequest.internalId, promptsToRevalidate.concat([prompt.key]), db)

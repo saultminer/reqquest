@@ -290,6 +290,12 @@ requirement failed); no reviewer ever touched it, so it skips non-blocking workf
 stage genuinely does not apply to a denied application, have its requirement return NOT_APPLICABLE
 rather than leaving it PENDING, or the request will never complete.
 
+Returning a request to the applicant takes every application out of its blocking workflow stage. The
+applicant may then change any pre-submit answer, so once they resubmit, the review starts over: the
+PREAPPROVAL and APPROVAL requirements are evaluated again against the new answers and a reviewer
+advances each application back into workflow. Reviewer answers are kept, so a stage that is still
+satisfied only needs to be advanced through again.
+
 * PREQUAL
 
   The app request has not finished pre-qualification yet. Since pre-qualification determines which applications
@@ -605,6 +611,23 @@ prompt has been sufficiently answered or is still incomplete.
 Note: generally the user is allowed to save incomplete data and come back later. The project
 developer has discretion to disallow saving certain data, like a large invalid upload, since
 that could have consequences.
+
+### Corrections
+A prompt can declare (`invalidUponChange`) that changing its answer invalidates the answers to
+other prompts. A reviewer who finds an uploaded document unacceptable invalidates the applicant's
+upload; an applicant who replaces a document invalidates the reviewer's check of it. An invalidated
+answer stays on file and requirements still evaluate it, but it must be given again, and until it
+is, every application on the request that relies on that prompt is held in its current phase. That
+includes applications that share the prompt with another program: one correction releases all of
+them.
+
+On the reviewer screen, the answer that caused a correction shows a notice beneath it naming what
+the applicant has to correct, the reason given, and whether the review of that program is waiting
+on it. The notice is hidden while that reviewer answer has itself been invalidated, so only the
+reason it needs re-review shows. An application is not held when the invalidated answer can no longer change its outcome,
+for instance when an earlier requirement has already disqualified it.
+
+At present the applicant can only make the correction once the request has been returned to them.
 
 ## Roles
 Roles represent a set of access privileges that can be assigned to a group of users. Each

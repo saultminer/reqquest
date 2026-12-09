@@ -197,7 +197,7 @@ import { api } from '$internal/api'
 import ApplicantPromptSkeleton from '$internal/components/ApplicantPromptSkeleton.svelte'
 import { GeneralTextSkeleton } from '@txstate-mws/carbon-svelte'
 
-const { appName, applicantDashboardIntroHeader, applicantDashboardIntroDetail, applicantDashboardRecentDays, applicantPromptPage, applicantPrograms, applicantReview, supportUrl, aiAssistantMenuLabel, programs, requirements, prompts, userLookup, slots, profileLinks } = configureDemoInstanceParams()
+const { appName, applicantDashboardIntroHeader, applicantDashboardIntroDetail, applicantDashboardRecentDays, applicantPromptPage, applicantPrograms, applicantReview, applicantAccept, supportUrl, aiAssistantMenuLabel, programs, requirements, prompts, userLookup, slots, profileLinks } = configureDemoInstanceParams()
 
 export const uiRegistry = new UIRegistry({
   appName,
@@ -207,6 +207,7 @@ export const uiRegistry = new UIRegistry({
   applicantPromptPage,
   applicantPrograms,
   applicantReview,
+  applicantAccept,
   supportUrl,
   aiAssistantMenuLabel,
   programs,
@@ -400,12 +401,18 @@ function configureDemoInstanceParams (): AnyUIConfig {
         formClass: 'max-w-[800px] mx-auto',
         invalidatedInlineNotificationClass: 'w-full mx-auto'
       },
+      applicantPrograms: {
+        supportButtonText: 'Contact Us'
+      },
+      applicantAccept: {
+        supportButtonText: 'Contact Us'
+      },
       applicantReview: {
         title: 'Review your technical mentorship application',
         subTitle: 'Confirm the technical mentorship benefits shown are the ones you are requesting and that your responses are correct, or make changes before submitting.',
         ineligibleHelpText: 'You are not eligible for any mentorship. If you believe this is an error, review your answers or contact us.',
         supportText: 'Think we got this wrong? Our support team can take a second look.',
-        supportButtonText: 'Contact us'
+        supportButtonText: 'Contact Us'
       },
       supportUrl: 'https://example.com/mentorship-support',
       aiAssistantMenuLabel: 'Get help from your AI assistant',

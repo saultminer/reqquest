@@ -33,6 +33,9 @@ const optOutPromptKeys = ['operations_infrastructure_opt_out_prompt', 'software_
 const reviewHelpText = 'You are not eligible for any mentorship. If you believe this is an error, review your answers or contact us.'
 const reviewSupportText = 'Think we got this wrong? Our support team can take a second look.'
 const supportLinkSelector = 'a[href="https://example.com/mentorship-support"]'
+// the rc demo leaves the potential benefits screen's help text and support line at the built-in wording
+const programsHelpText = 'If you believe you should be eligible, read the tooltips above and review your answers. If you believe there is an error, please contact us.'
+const programsSupportText = 'If you think this was a mistake please review your answers or reach out through the support page.'
 
 const previewHint = 'Select document names to preview them.'
 // on the dashboard the number is left off while it is the applicant's only request in the period
@@ -101,7 +104,16 @@ test.describe.serial('Applicant program list - hidden, opted-out and auto-comple
     await expect(applicantPage.getByText(reviewHelpText)).toBeVisible()
     await expect(applicantPage.getByText(reviewSupportText)).toBeVisible()
     await expect(applicantPage.locator(supportLinkSelector)).toBeVisible()
-    await expect(applicantPage.locator(supportLinkSelector)).toHaveText('Contact us')
+    await expect(applicantPage.locator(supportLinkSelector)).toHaveText('Contact Us')
+    await expect(applicantPage.locator(supportLinkSelector)).toHaveClass(/bx--btn--secondary/)
+  })
+
+  test('Applicant - with every program ineligible the program list shows the help text and the contact us button', async ({ applicantPage }) => {
+    await applicantPage.goto(`/requests/${lowGpaId}/apply/programs`)
+    await expect(applicantPage.getByText(programsHelpText)).toBeVisible()
+    await expect(applicantPage.getByText(programsSupportText)).toBeVisible()
+    await expect(applicantPage.locator(supportLinkSelector)).toHaveText('Contact Us')
+    await expect(applicantPage.locator(supportLinkSelector)).toHaveClass(/bx--btn--secondary/)
   })
 
   test('Applicant - the dashboard side panel is headed like the export and keeps its document hint', async ({ applicantPage }) => {
@@ -184,6 +196,15 @@ test.describe.serial('Applicant program list - hidden, opted-out and auto-comple
     await expect(applicant2Page.getByRole('button', { name: 'Submit application' })).toBeVisible()
     await expect(applicant2Page.getByText(reviewHelpText)).toHaveCount(0)
     await expect(applicant2Page.getByText(reviewSupportText)).toHaveCount(0)
+    await expect(applicant2Page.locator(supportLinkSelector)).toHaveCount(0)
+  })
+
+  test('Applicant 2 - with one program still eligible the program list shows neither the help text nor the contact us button', async ({ applicant2Page }) => {
+    await applicant2Page.goto(`/requests/${helpDeskId}/apply/programs`)
+    // wait for the screen to finish rendering, so the absences below are not just an unloaded page
+    await expect(applicant2Page.getByText('Operations & Infrastructure').first()).toBeVisible()
+    await expect(applicant2Page.getByText(programsHelpText)).toHaveCount(0)
+    await expect(applicant2Page.getByText(programsSupportText)).toHaveCount(0)
     await expect(applicant2Page.locator(supportLinkSelector)).toHaveCount(0)
   })
 

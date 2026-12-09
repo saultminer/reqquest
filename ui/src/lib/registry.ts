@@ -76,20 +76,19 @@ export interface ApplicantScreenConfig {
    */
   ineligibleTitle?: string
   /**
-   * Help text shown below the program list. On the potential benefits screen it appears when a
-   * listed application is ineligible and defaults to a "read the tooltips and review your answers"
-   * hint. On the review screen it appears only when every application is ineligible, and nothing
-   * is shown unless set.
+   * Help text shown below the program list, only when every application is ineligible. On the
+   * potential benefits screen it defaults to a "read the tooltips and review your answers" hint.
+   * On the review screen nothing is shown unless set.
    */
   ineligibleHelpText?: string
   /**
-   * Line shown above the buttons when `UIConfig.supportUrl` is set. On the review screen it is
-   * shown only when every application is ineligible.
+   * Line shown above the buttons when `UIConfig.supportUrl` is set and every application is
+   * ineligible.
    */
   supportText?: string
   /**
-   * Text of the button linking to `UIConfig.supportUrl`. Defaults to "Support". On the review
-   * screen the button is shown only when every application is ineligible.
+   * Text of the button linking to `UIConfig.supportUrl`. Defaults to "Support". The button is
+   * shown only when every application is ineligible.
    */
   supportButtonText?: string
   /**
@@ -123,6 +122,13 @@ export interface ApplicantReviewConfig extends ApplicantScreenConfig {
    */
   submitFailureMessage?: string
 }
+
+/**
+ * Text of the support line and button on the applicant's acceptance review screen. They follow the
+ * same rule as on the pre-submit screens: shown only when `UIConfig.supportUrl` is set and every
+ * application is ineligible.
+ */
+export interface ApplicantAcceptConfig extends Pick<ApplicantScreenConfig, 'supportText' | 'supportButtonText'> {}
 
 export interface RequirementDefinition {
   /**
@@ -426,6 +432,11 @@ export interface UIConfig<PK extends string = PromptKey, RK extends string = Req
    */
   applicantReview?: ApplicantReviewConfig
   /**
+   * Support text of the applicant's acceptance review screen. Any field left out keeps the
+   * built-in text.
+   */
+  applicantAccept?: ApplicantAcceptConfig
+  /**
    * Shown to the applicant on the program review and submission review screens when there is no program
    * left to list: none they are eligible for, and every ineligible one belongs to a program that sets
    * `showIneligiblePreSubmit: false`. Defaults to a generic "you don't currently qualify" message.
@@ -441,8 +452,10 @@ export interface UIConfig<PK extends string = PromptKey, RK extends string = Req
    */
   applicantReviewMaxWidth?: boolean
   /**
-   * URL to the support/help page. If provided, a support link will be shown on the applicant's
-   * potential benefits screen, and on the review screen when every application is ineligible.
+   * URL to the support/help page. If provided, a support button is shown on the applicant's
+   * potential benefits, submission review and acceptance review screens, only when every
+   * application is ineligible. Its text is set per screen (`applicantPrograms`, `applicantReview`,
+   * `applicantAccept`).
    */
   supportUrl?: string
   /**

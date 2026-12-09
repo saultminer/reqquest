@@ -20,6 +20,8 @@
   export let data: PageData
   $: ({ appRequestForExport, applicationsAccept } = data)
 
+  const cfg = uiRegistry.config.applicantAccept
+
   const nextHref = getContext<Writable<{ nextHref?: ResolvedPathname, prevHref?: ResolvedPathname }>>('nextHref')
   $: hasPreviousPrompt = !!$nextHref.prevHref
 
@@ -57,17 +59,17 @@
   showAppRequestStatus={false}
   statusDisplay="icons"
 >
-  <svelte:fragment slot="footer">
+  <svelte:fragment slot="footer" let:allIneligible>
     <footer class="[ mt-6 ] flow">
-      {#if uiRegistry.config.supportUrl}
-        <p class="text-center">If you think there was a mistake please review your answers or reach out through the support page.</p>
+      {#if uiRegistry.config.supportUrl && allIneligible}
+        <p class="text-center">{cfg?.supportText ?? 'If you think there was a mistake please review your answers or reach out through the support page.'}</p>
       {/if}
       <div class="footer-actions">
         {#if hasPreviousPrompt}
             <Button kind="ghost" on:click={handleBack}>Back</Button>
         {/if}
-        {#if uiRegistry.config.supportUrl}
-            <Button kind="ghost" href={uiRegistry.config.supportUrl}>Support</Button>
+        {#if uiRegistry.config.supportUrl && allIneligible}
+            <Button kind="secondary" href={uiRegistry.config.supportUrl}>{cfg?.supportButtonText ?? 'Support'}</Button>
         {/if}
         {#if appRequestForExport.status === enumAppRequestStatus.READY_TO_ACCEPT}
           <Button icon={Touch_1} on:click={onSubmit}>Submit</Button>

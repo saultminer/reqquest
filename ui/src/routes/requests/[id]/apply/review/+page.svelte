@@ -88,7 +88,7 @@
               <Button kind="ghost" on:click={handleBack}>{cfg?.backButtonText ?? 'Back'}</Button>
           {/if}
           {#if uiRegistry.config.supportUrl && allIneligible}
-              <Button kind="ghost" href={uiRegistry.config.supportUrl}>{cfg?.supportButtonText ?? 'Support'}</Button>
+              <Button kind="secondary" href={uiRegistry.config.supportUrl}>{cfg?.supportButtonText ?? 'Support'}</Button>
           {/if}
           {#if appRequestForExport.status === enumAppRequestStatus.READY_TO_SUBMIT}
             <Button icon={Touch_1} on:click={onSubmit}>{cfg?.submitButtonText ?? 'Submit application'}</Button>

@@ -8,7 +8,6 @@
   import ProgressNavContainer from '../ProgressNavContainer.svelte'
   import { ApplicantProgramList, DEFAULT_APPLICANT_NO_PROGRAMS_MESSAGE, isHiddenFromApplicant, isIneligibleByApplicantRequirement } from '$internal'
   import { uiRegistry } from '$local'
-  import { enumApplicationStatus } from '@reqquest/ui'
 
   export let data: PageData
 
@@ -18,6 +17,8 @@
   $: ({ applicationsForNav, appRequestForExport } = data)
   $: eligibleApplicationsForNav = applicationsForNav.filter(a => a.ineligiblePhase == null)
   $: ineligibleApplicationsForNav = applicationsForNav.filter(a => isIneligibleByApplicantRequirement(a) && !isHiddenFromApplicant(a))
+  // the help text, support line and support button show only when no application is left eligible
+  $: allIneligible = applicationsForNav.length > 0 && applicationsForNav.every(a => a.ineligiblePhase != null)
   $: noProgramsToList = !eligibleApplicationsForNav.length && !ineligibleApplicationsForNav.length && applicationsForNav.some(isHiddenFromApplicant)
 
   let prevHref: string | undefined
@@ -39,11 +40,6 @@
     {#if eligibleApplicationsForNav.length > 0} 
       <ApplicantProgramList applications={eligibleApplicationsForNav} appRequest={appRequestForExport} />
     {/if}
-    {#if eligibleApplicationsForNav.some(a => a.status === enumApplicationStatus.INELIGIBLE)}
-      <div class="program-helptext">
-        {cfg?.ineligibleHelpText ?? 'If you believe you should be eligible, read the tooltips above and review your answers. If you believe there is an error, please contact us.'}
-      </div>
-    {/if}
   </div>
   {#if ineligibleApplicationsForNav.length > 0}  
     <div class:max-w-screen-md={maxWidth} class:mx-auto={maxWidth}>
@@ -52,15 +48,20 @@
       </Panel>
     </div>
   {/if}
-  {#if uiRegistry.config.supportUrl}
+  {#if allIneligible}
+    <div class="program-helptext" class:max-w-screen-md={maxWidth} class:mx-auto={maxWidth}>
+      {cfg?.ineligibleHelpText ?? 'If you believe you should be eligible, read the tooltips above and review your answers. If you believe there is an error, please contact us.'}
+    </div>
+  {/if}
+  {#if uiRegistry.config.supportUrl && allIneligible}
     <p class="text-center mt-6">{cfg?.supportText ?? 'If you think this was a mistake please review your answers or reach out through the support page.'}</p>
   {/if}
   <div class='form-submit flex gap-12 justify-center mt-16'>
     {#if prevHref}
       <Button kind="ghost" href={prevHref}>{cfg?.backButtonText ?? 'Back'}</Button>
     {/if}
-    {#if uiRegistry.config.supportUrl}
-      <Button kind="ghost" href={uiRegistry.config.supportUrl}>{cfg?.supportButtonText ?? 'Support'}</Button>
+    {#if uiRegistry.config.supportUrl && allIneligible}
+      <Button kind="secondary" href={uiRegistry.config.supportUrl}>{cfg?.supportButtonText ?? 'Support'}</Button>
     {/if}
     <Button type="submit" href={nextHref}>
       {#if nextHref?.endsWith('/review')}

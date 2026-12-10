@@ -40,7 +40,7 @@ export const multiTestMigrations: DatabaseMigration[] = [
           grants: [
             { controlGroup: 'AppRequestOwn', controls: ['create', 'cancel', 'uncancel'], allow: true },
             { controlGroup: 'AppRequestOwnReview', controls: ['withdraw', 'unwithdraw'], allow: true },
-            { controlGroup: 'AppRequest', controls: ['review', 'return', 'reopen', 'close', 'offer'], allow: true },
+            { controlGroup: 'AppRequest', controls: ['review', 'return', 'request_corrections', 'reopen', 'close', 'offer'], allow: true },
             { controlGroup: 'AppRequestPreReview', controls: ['create', 'uncancel'], allow: true },
             { controlGroup: 'PromptAnswer', controls: ['view', 'update'], allow: true },
             { controlGroup: 'ApplicationRequirement', controls: ['view'], allow: true },

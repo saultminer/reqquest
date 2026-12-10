@@ -35,6 +35,7 @@
   export let appRequest: PageData['appRequest']
   export let application: PageData['appRequest']['applications'][0]
   export let basicRequestData: BasicRequestData
+  $: waitingOnApplicant = new Set((basicRequestData?.correctionsOutstanding ?? []).map(c => c.promptKey))
 
   type PromptExtraData = Awaited<ReturnType<typeof api.getPromptData>>
   type Prompt = PageData['appRequest']['applications'][0]['requirements'][0]['prompts'][0]
@@ -385,6 +386,7 @@
                       <div>{correction.title}: {correction.reason ?? DEFAULT_INVALIDATED_REASON}</div>
                     {/each}
                     <div>{correctionHoldSummary(prompt.correctionsCaused, application.title)}</div>
+                    <div>{basicRequestData?.correctionsRequestedAt ? 'The applicant has been asked to correct this.' : 'The applicant has not been told yet.'}</div>
                   </div>
                 </InlineNotification>
               {/if}
@@ -425,6 +427,9 @@
             <div id={dtid}>
                 {prompt.title}
             </div>
+            {#if basicRequestData?.correctionsRequestedAt && waitingOnApplicant.has(prompt.key) && applicantRequirementTypes.has(requirement.type)}
+              <TagSet tags={[{ label: 'Waiting on applicant', type: 'magenta' }]} />
+            {/if}
             </div>
             {#if large && !editMode}
               {@render editButtons()}

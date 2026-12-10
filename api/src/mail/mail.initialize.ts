@@ -89,5 +89,12 @@ export const mailMigrations: DatabaseMigration[] = [
       const { templateKey, subject, body, description } = periodClosingReminderTemplate
       await updateMailTemplateContent({ templateKey, subject, body, description }, db)
     }
+  },
+  {
+    id: '20261210000100',
+    async execute (db) {
+      // seed the app_request_corrections template, leaving existing rows untouched
+      await seedMailTemplates(db)
+    }
   }
 ]

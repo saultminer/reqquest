@@ -77,6 +77,11 @@ export interface AssessAttentionDetail {
 
 export interface TechnicalTroubleshooting {
   describeTechincalTroubleshooting: string
+  hadOutsideHelp?: boolean
+}
+
+export interface TechnicalTroubleshootingHelp {
+  describeHelp: string
 }
 
 export interface AssessTechnicalTroubleshooting {

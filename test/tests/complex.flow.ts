@@ -10,7 +10,7 @@ export type Prompt = { id: number, key: string, answered: boolean, visibility: s
 export type Requirement = { key: string, type: string, status: string, prompts: Prompt[] }
 export type Actions = { rescindApplication: boolean, restoreApplication: boolean, completeApplication: boolean, reopenApplication: boolean }
 export type Application = { id: string, programKey: string, phase: string, status: string, ineligiblePhase: string | null, workflowStage: { key: string } | null, rescindedStatus: string | null, rescindedReason: string | null, restoredReason: string | null, actions: Actions, requirements: Requirement[] }
-const requestActionFields = ['close', 'reopen', 'submit', 'returnToApplicant', 'completeReview', 'returnToReview', 'acceptOffer', 'returnToOffer', 'completeRequest', 'returnToNonBlocking'] as const
+const requestActionFields = ['close', 'reopen', 'submit', 'returnToApplicant', 'completeReview', 'returnToReview', 'acceptOffer', 'returnToOffer', 'completeRequest', 'returnToNonBlocking', 'requestCorrections'] as const
 export type RequestActions = Record<typeof requestActionFields[number], boolean>
 export type State = { phase: string, status: string, actions: RequestActions, applicableActions: RequestActions, applications: Application[] }
 

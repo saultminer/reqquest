@@ -1,6 +1,7 @@
+import { DateTime } from 'luxon'
 import { sortby } from 'txstate-utils'
 import { Arg, Ctx, FieldResolver, ID, Int, Mutation, Query, Resolver, Root } from 'type-graphql'
-import { AppRequest, Application, AppRequestService, JsonData, RQContext, ApplicationService, AppRequestFilter, promptRegistry, AppRequestActions, AppRequestApplicableActions, Period, PeriodService, RequirementPromptService, ValidatedAppRequestResponse, AppRequestIndexCategory, IndexValue, AppRequestIndexDestination, IndexCategory, RequirementPrompt, AccessUser, AccessUserService, AppRequestActivity, AppRequestActivityFilters, Pagination, PaginationInfoWithTotalItems, Note, NoteService, AppRequestNoteFilters, countAppRequests, AppRequestApplicantCounts } from '../internal.js'
+import { AppRequest, Application, AppRequestService, JsonData, RQContext, ApplicationService, AppRequestFilter, promptRegistry, AppRequestActions, AppRequestApplicableActions, Period, PeriodService, RequirementPromptService, ValidatedAppRequestResponse, AppRequestIndexCategory, IndexValue, AppRequestIndexDestination, IndexCategory, RequirementPrompt, AccessUser, AccessUserService, AppRequestActivity, AppRequestActivityFilters, Pagination, PaginationInfoWithTotalItems, Note, NoteService, AppRequestNoteFilters, countAppRequests, AppRequestApplicantCounts, CorrectionOutstanding } from '../internal.js'
 
 @Resolver(of => AppRequest)
 export class AppRequestResolver {
@@ -79,6 +80,16 @@ export class AppRequestResolver {
     return (await ctx.svc(NoteService).findByApplicantInternalId(appRequest.userInternalId, filter)).filter(note => note.appRequestId !== appRequest.id)
   }
 
+  @FieldResolver(type => [CorrectionOutstanding], { description: 'The prompts still waiting on the applicant while the request is in review: invalidated answers, follow-up questions a correction revealed, and earlier answers a correction brought back that need confirming. Listed whether or not they have been released yet (see correctionsRequestedAt), across every application, with the programs each one holds. Prompts the applicant could not act on are left out - for example one locked by another program that is already past review. Empty for non-reviewers.' })
+  async correctionsOutstanding (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return await ctx.svc(AppRequestService).getCorrectionsOutstanding(appRequest)
+  }
+
+  @FieldResolver(type => DateTime, { nullable: true, description: 'When the applicant last saved an answer since corrections were released, so a reviewer can tell a correction in progress from one that has stalled. Null when nothing is released, the applicant has saved nothing yet, or the viewer is not a reviewer.' })
+  async correctionsLastApplicantSaveAt (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return await ctx.svc(AppRequestService).getCorrectionsLastApplicantSave(appRequest)
+  }
+
   @FieldResolver(type => AppRequestActions, { description: 'Actions the user can take on this app request.' })
   actions (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
     return appRequest
@@ -113,6 +124,13 @@ export class AppRequestResolver {
     const appRequest = await ctx.svc(AppRequestService).findById(appRequestId)
     if (!appRequest) throw new Error('App request not found.')
     return await ctx.svc(AppRequestService).returnToApplicant(appRequest)
+  }
+
+  @Mutation(returns => ValidatedAppRequestResponse, { description: 'Release the outstanding corrections to the applicant while the app request stays in the review phase. The applicant may then change only the invalidated answers, answer any follow-up question a change reveals, and confirm an earlier answer a change brings back - each once. Reviewers keep working meanwhile. The release closes on its own when nothing is left for the applicant, so a later invalidation has to be released again. Sends the applicant one email listing what needs attention.' })
+  async requestCorrections (@Ctx() ctx: RQContext, @Arg('appRequestId', type => ID) appRequestId: string) {
+    const appRequest = await ctx.svc(AppRequestService).findById(appRequestId)
+    if (!appRequest) throw new Error('App request not found.')
+    return await ctx.svc(AppRequestService).requestCorrections(appRequest)
   }
 
   @Mutation(returns => ValidatedAppRequestResponse, { description: 'Make an offer on the app request. If all applications are ineligible, or if there are no acceptance requirements, the applications will advance to the non-blocking workflow, or absent that, be marked complete.' })
@@ -275,6 +293,16 @@ export class AppRequestAccessResolver {
     return ctx.svc(AppRequestService).mayViewApply(appRequest)
   }
 
+  @FieldResolver(returns => Boolean, { description: 'User is able to see the corrections UI: they are the applicant, the request is still in review, and a reviewer has released corrections to them.' })
+  viewCorrectionsUI (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).mayViewCorrections(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User may release the outstanding corrections to the applicant right now: the request is in review, nothing is released yet, and at least one outstanding correction is one the applicant can act on.' })
+  async requestCorrections (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return await ctx.svc(AppRequestService).mayRequestCorrections(appRequest)
+  }
+
   @FieldResolver(returns => Boolean, { description: 'User is able to see the acceptance UI. i.e. they are the applicant and the request is in the appropriate phase.' })
   viewAcceptUI (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
     return ctx.svc(AppRequestService).mayViewAccept(appRequest)
@@ -311,6 +339,11 @@ export class AppRequestApplicableActionsResolver {
   @FieldResolver(returns => Boolean, { description: 'User holds the permission to return this app request to the applicant phase.' })
   returnToApplicant (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
     return ctx.svc(AppRequestService).applicableReturnToApplicant(appRequest)
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'User holds the permission to release corrections to the applicant while this app request stays in review.' })
+  requestCorrections (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest) {
+    return ctx.svc(AppRequestService).mayRequestCorrectionsEver(appRequest)
   }
 
   @FieldResolver(returns => Boolean, { description: 'User holds the permission to complete the review of this app request.' })

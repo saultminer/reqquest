@@ -95,6 +95,7 @@ export class RequirementPrompt extends Prompt {
     this.workflowStage = row.workflowStage ?? undefined
     this.applicationWorkflowStage = row.applicationWorkflowStage ?? undefined
     this.applicationPhase = row.applicationPhase
+    this.correctionsRequested = !!row.correctionsRequestedAt
   }
 
   static clone (prompt: RequirementPrompt) {
@@ -122,7 +123,9 @@ export class RequirementPrompt extends Prompt {
       awaitingCorrection: prompt.awaitingCorrection ? 1 : 0,
       visibility: prompt.visibility,
       applicationPhase: prompt.applicationPhase,
-      workflowStage: prompt.workflowStage
+      workflowStage: prompt.workflowStage,
+      applicationWorkflowStage: prompt.applicationWorkflowStage,
+      correctionsRequestedAt: prompt.correctionsRequested ? new Date() : null
     })
   }
 
@@ -172,6 +175,7 @@ export class RequirementPrompt extends Prompt {
   applicationWorkflowStage?: string
   applicationPhase: ApplicationPhase
   locked: boolean
+  correctionsRequested: boolean
 }
 
 @ObjectType()

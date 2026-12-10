@@ -49,6 +49,7 @@
     { value: 'completeRequest', text: `Finalize ${appRequestWord} review`, key: 'completeRequest' },
     { value: 'reopen', text: `Reopen ${appRequestWord}`, key: 'reopen' },
     { value: 'close', text: `Close ${appRequestWord}`, key: 'close' },
+    { value: 'requestCorrections', text: 'Request corrections from applicant', key: 'requestCorrections' },
     { value: 'returnToApplicant', text: 'Return to applicant', key: 'returnToApplicant' },
     { value: 'returnToOffer', text: 'Return to \'Offer pending\'', key: 'returnToOffer' },
     { value: 'returnToReview', text: 'Return to \'In review\'', key: 'returnToReview' },

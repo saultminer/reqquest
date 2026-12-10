@@ -117,6 +117,13 @@
         on:input={!filterIdx.listable ? searchIndexItems(filterIdx.category) : () => {}}
       />
     {/each}
+    <FieldSelect
+      path="correctionsRequested"
+      labelText="Corrections"
+      placeholder="Any"
+      json
+      items={[{ value: true, label: 'Waiting on applicant' }, { value: false, label: 'Not waiting on applicant' }]}
+    />
     <FieldDate
       path="createdAfter"
       labelText="Created After"
@@ -180,7 +187,7 @@
       { id: 'name', label: 'Name', render: r => r.applicant.fullname, grow: 2 },
       { id: 'dateSubmitted', label: 'Submitted', minWidth: 120, render: r => twoLineDateHtml(r.createdAt) },
       { id: 'program', label: 'Program', minWidth: 220, component: ProgramStatusCell },
-      { id: 'status', label: 'Application status', minWidth: 150, tags: r => getReviewerStatusTags(r.status, r.phase, r.closedAt) },
+      { id: 'status', label: 'Application status', minWidth: 150, tags: r => [...getReviewerStatusTags(r.status, r.phase, r.closedAt), ...(r.correctionsRequestedAt ? [{ label: 'Waiting on applicant', type: 'magenta' as const }] : [])] },
       ...indexColumns,
       { id: 'lastUpdated', label: 'Last Updated', minWidth: 120, render: r => twoLineDateHtml(r.updatedAt) }
     ]}

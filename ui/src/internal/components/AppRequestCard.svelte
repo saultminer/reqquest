@@ -4,7 +4,7 @@
   import { Button } from 'carbon-components-svelte'
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
-  import { DEFAULT_INVALIDATED_REASON, getApplicationStatusInfo, getAppRequestStatusInfo, getNavigationButton, promptsNeedingCorrection } from '../status-utils.js'
+  import { correctionItems, DEFAULT_INVALIDATED_REASON, getApplicationStatusInfo, getAppRequestStatusInfo, getNavigationButton, promptsNeedingCorrection } from '../status-utils.js'
   import { longNumericTime } from '../util.js'
   import { uiRegistry } from '$local'
   import type { PageData } from '../../routes/dashboards/applicant/$types'
@@ -19,12 +19,18 @@
   export let showAcceptanceButtons = true
   export let onAcceptanceNavigate: ((requestId: string) => void) | undefined = undefined
 
-  $: statusInfo = getAppRequestStatusInfo(request.status, request.phase, request.closedAt)
+  $: corrections = request.actions.viewCorrectionsUI ? correctionItems(request.applications) : []
+  $: baseStatusInfo = getAppRequestStatusInfo(request.status, request.phase, request.closedAt)
+  $: statusInfo = corrections.length
+    ? { ...baseStatusInfo, tags: [{ label: 'Corrections needed', type: 'magenta' as const }], description: `The reviewer has asked for ${corrections.length === 1 ? 'a correction' : 'corrections'} before review can finish. Only the requested answers can be changed.`, waitingOn: 'Applicant' }
+    : baseStatusInfo
   $: hideProgramStatuses = request.status === 'CANCELLED' || request.status === 'WITHDRAWN'
   $: firstInvalidatedPrompt = promptsNeedingCorrection(request.applications
     .flatMap(app => app.requirements)
     .flatMap(req => req.prompts))[0]
-  $: navButton = firstInvalidatedPrompt
+  $: navButton = corrections.length
+    ? { label: 'Make corrections', href: `/requests/${request.id}/corrections` }
+    : firstInvalidatedPrompt
     ? { label: 'Make corrections', href: `/requests/${request.id}/apply/${firstInvalidatedPrompt.id}` }
     : getNavigationButton(request.status, request.id)
 

@@ -225,6 +225,12 @@ export interface AppRequest {
     awaitingCorrection: Scalars['Boolean']
     /** Date that this request was considered closed and no longer editable. If active or re-opened, will be null. If closed again, will be the second closure date. */
     closedAt: (Scalars['DateTime'] | null)
+    /** When the applicant last saved an answer since corrections were released, so a reviewer can tell a correction in progress from one that has stalled. Null when nothing is released, the applicant has saved nothing yet, or the viewer is not a reviewer. */
+    correctionsLastApplicantSaveAt: (Scalars['DateTime'] | null)
+    /** The prompts still waiting on the applicant while the request is in review: invalidated answers, follow-up questions a correction revealed, and earlier answers a correction brought back that need confirming. Listed whether or not they have been released yet (see correctionsRequestedAt), across every application, with the programs each one holds. Prompts the applicant could not act on are left out - for example one locked by another program that is already past review. Empty for non-reviewers. */
+    correctionsOutstanding: CorrectionOutstanding[]
+    /** When a reviewer released the outstanding corrections to the applicant, who may then fix them while the request stays in review. Null when nothing is released. It clears itself once the applicant has nothing left to correct, so a later invalidation has to be released again. */
+    correctionsRequestedAt: (Scalars['DateTime'] | null)
     createdAt: Scalars['DateTime']
     /** All data that has been gathered from the user for this request. It is a Record whose properties are the prompt keys and values are the data gathered by the corresponding prompt dialog. */
     data: Scalars['JsonData']
@@ -269,6 +275,8 @@ export interface AppRequestActions {
     createPersistentNote: Scalars['Boolean']
     /** User may reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen: Scalars['Boolean']
+    /** User may release the outstanding corrections to the applicant right now: the request is in review, nothing is released yet, and at least one outstanding correction is one the applicant can act on. */
+    requestCorrections: Scalars['Boolean']
     /** User may return this app request to the applicant phase. */
     returnToApplicant: Scalars['Boolean']
     /** User may return to the non-blocking workflow phase from completion. */
@@ -285,6 +293,8 @@ export interface AppRequestActions {
     viewAcceptUI: Scalars['Boolean']
     /** User is able to see the applicant UI. i.e. they are the applicant and the request is in the appropriate phase. */
     viewApplyUI: Scalars['Boolean']
+    /** User is able to see the corrections UI: they are the applicant, the request is still in review, and a reviewer has released corrections to them. */
+    viewCorrectionsUI: Scalars['Boolean']
     __typename: 'AppRequestActions'
 }
 
@@ -319,6 +329,8 @@ export interface AppRequestApplicableActions {
     completeReview: Scalars['Boolean']
     /** User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen: Scalars['Boolean']
+    /** User holds the permission to release corrections to the applicant while this app request stays in review. */
+    requestCorrections: Scalars['Boolean']
     /** User holds the permission to return this app request to the applicant phase. */
     returnToApplicant: Scalars['Boolean']
     /** User holds the permission to return this app request to the non-blocking workflow phase. False in a period with no non-blocking workflow. */
@@ -602,6 +614,53 @@ export interface CorrectionCaused {
 }
 
 
+/** What saving a correction would change beyond the corrected prompt, so the applicant can be warned first. */
+export interface CorrectionImpact {
+    /** Questions that become relevant again and hold an earlier answer, which the applicant will be asked to confirm. */
+    confirmPrompts: CorrectionImpactPrompt[]
+    /** Programs that one of the applicant's own requirements would disqualify. */
+    disqualifiedPrograms: CorrectionImpactProgram[]
+    /** Questions the applicant has not answered that would become required. */
+    newPrompts: CorrectionImpactPrompt[]
+    __typename: 'CorrectionImpact'
+}
+
+
+/** A program an unsaved correction would make ineligible. */
+export interface CorrectionImpactProgram {
+    programKey: Scalars['String']
+    /** The reason given by the requirement that would disqualify the program. */
+    reason: (Scalars['String'] | null)
+    title: Scalars['String']
+    __typename: 'CorrectionImpactProgram'
+}
+
+
+/** A prompt affected by an unsaved correction. */
+export interface CorrectionImpactPrompt {
+    promptKey: Scalars['String']
+    title: Scalars['String']
+    __typename: 'CorrectionImpactPrompt'
+}
+
+
+/** One prompt the applicant still has to deal with after corrections were released. */
+export interface CorrectionOutstanding {
+    /** Titles of the applications that cannot advance until this prompt is dealt with. */
+    programsHeld: Scalars['String'][]
+    promptKey: Scalars['String']
+    /** The reason shown to the applicant, when the answer was invalidated. */
+    reason: (Scalars['String'] | null)
+    state: CorrectionState
+    title: Scalars['String']
+    __typename: 'CorrectionOutstanding'
+}
+
+
+/** Why a prompt is still waiting on the applicant after corrections were released. */
+export type CorrectionState = 'NEEDS_CONFIRMATION' | 'NOT_CORRECTED' | 'UNANSWERED'
+
+
 /** This represents an index as registered by one of the project's prompt definitions. */
 export interface IndexCategory {
     /** If this is > 0, the index values should be shown on the main app request list page, sorted by this priority in descending order. */
@@ -662,11 +721,13 @@ export interface Mutation {
     reopenAppRequest: ValidatedAppRequestResponse
     /** Reopens a program that was marked complete with completeApplication, while the appRequest is still in WORKFLOW_NONBLOCKING, so its non-blocking prompts can be edited again. Not available for an application that completed on its own because it had no non-blocking workflow left open. */
     reopenApplication: ValidatedAppRequestResponse
+    /** Release the outstanding corrections to the applicant while the app request stays in the review phase. The applicant may then change only the invalidated answers, answer any follow-up question a change reveals, and confirm an earlier answer a change brings back - each once. Reviewers keep working meanwhile. The release closes on its own when nothing is left for the applicant, so a later invalidation has to be released again. Sends the applicant one email listing what needs attention. */
+    requestCorrections: ValidatedAppRequestResponse
     /** Rescinds the approved and/or accepted application. */
     rescind: ValidatedAppRequestResponse
     /** Restores a previously rescinded application to its previous state. */
     restore: ValidatedAppRequestResponse
-    /** Return the app request to the applicant phase. This is only available if the app request is in a state that allows returning. */
+    /** Return the app request to the applicant phase. This is only available if the app request is in a state that allows returning. Any application in a blocking workflow stage is taken out of it: once resubmitted the request is reviewed again from the start and must be advanced back into workflow. Reviewer answers are kept. */
     returnToApplicant: ValidatedAppRequestResponse
     /** If request is complete, undo and return to non-blocking workflow. */
     returnToNonBlocking: ValidatedAppRequestResponse
@@ -1027,6 +1088,8 @@ export interface ValidatedAnnouncementResponse {
 
 export interface ValidatedAppRequestResponse {
     appRequest: (AppRequest | null)
+    /** Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about. */
+    correctionImpact: (CorrectionImpact | null)
     messages: MutationMessage[]
     /** Returned by updatePrompt: what each requirement has to say about the prompt being updated. With validateOnly this reflects the unsaved answer, evaluated without being stored, so a form can show requirement feedback as the user types; otherwise it reflects what was just saved. Null from other mutations. */
     statusReasons: (PromptStatusReason[] | null)
@@ -1366,6 +1429,12 @@ export interface AppRequestGenqlSelection{
     awaitingCorrection?: boolean | number
     /** Date that this request was considered closed and no longer editable. If active or re-opened, will be null. If closed again, will be the second closure date. */
     closedAt?: boolean | number
+    /** When the applicant last saved an answer since corrections were released, so a reviewer can tell a correction in progress from one that has stalled. Null when nothing is released, the applicant has saved nothing yet, or the viewer is not a reviewer. */
+    correctionsLastApplicantSaveAt?: boolean | number
+    /** The prompts still waiting on the applicant while the request is in review: invalidated answers, follow-up questions a correction revealed, and earlier answers a correction brought back that need confirming. Listed whether or not they have been released yet (see correctionsRequestedAt), across every application, with the programs each one holds. Prompts the applicant could not act on are left out - for example one locked by another program that is already past review. Empty for non-reviewers. */
+    correctionsOutstanding?: CorrectionOutstandingGenqlSelection
+    /** When a reviewer released the outstanding corrections to the applicant, who may then fix them while the request stays in review. Null when nothing is released. It clears itself once the applicant has nothing left to correct, so a later invalidation has to be released again. */
+    correctionsRequestedAt?: boolean | number
     createdAt?: boolean | number
     /** All data that has been gathered from the user for this request. It is a Record whose properties are the prompt keys and values are the data gathered by the corresponding prompt dialog. */
     data?: { __args: {
@@ -1415,6 +1484,8 @@ export interface AppRequestActionsGenqlSelection{
     createPersistentNote?: boolean | number
     /** User may reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen?: boolean | number
+    /** User may release the outstanding corrections to the applicant right now: the request is in review, nothing is released yet, and at least one outstanding correction is one the applicant can act on. */
+    requestCorrections?: boolean | number
     /** User may return this app request to the applicant phase. */
     returnToApplicant?: boolean | number
     /** User may return to the non-blocking workflow phase from completion. */
@@ -1431,6 +1502,8 @@ export interface AppRequestActionsGenqlSelection{
     viewAcceptUI?: boolean | number
     /** User is able to see the applicant UI. i.e. they are the applicant and the request is in the appropriate phase. */
     viewApplyUI?: boolean | number
+    /** User is able to see the corrections UI: they are the applicant, the request is still in review, and a reviewer has released corrections to them. */
+    viewCorrectionsUI?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -1487,6 +1560,8 @@ export interface AppRequestApplicableActionsGenqlSelection{
     completeReview?: boolean | number
     /** User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen?: boolean | number
+    /** User holds the permission to release corrections to the applicant while this app request stays in review. */
+    requestCorrections?: boolean | number
     /** User holds the permission to return this app request to the applicant phase. */
     returnToApplicant?: boolean | number
     /** User holds the permission to return this app request to the non-blocking workflow phase. False in a period with no non-blocking workflow. */
@@ -1523,6 +1598,8 @@ closedAfter?: (Scalars['DateTime'] | null),
 closedBefore?: (Scalars['DateTime'] | null),
 /** true -> only return appRequests that are complete (i.e. no more work to do, everything including nonblocking workflow is done). false -> only return appRequests that are not complete. null -> return all appRequests. Complete does not necessarily mean closed. */
 complete?: (Scalars['Boolean'] | null),
+/** true -> only return appRequests whose corrections have been released to the applicant and are still outstanding. false -> only return appRequests that are not waiting on the applicant for corrections. */
+correctionsRequested?: (Scalars['Boolean'] | null),
 /** Only return appRequests that were created after this date. */
 createdAfter?: (Scalars['DateTime'] | null),
 /** Only return appRequests that were created before this date. */
@@ -1803,6 +1880,53 @@ export interface CorrectionCausedGenqlSelection{
 }
 
 
+/** What saving a correction would change beyond the corrected prompt, so the applicant can be warned first. */
+export interface CorrectionImpactGenqlSelection{
+    /** Questions that become relevant again and hold an earlier answer, which the applicant will be asked to confirm. */
+    confirmPrompts?: CorrectionImpactPromptGenqlSelection
+    /** Programs that one of the applicant's own requirements would disqualify. */
+    disqualifiedPrograms?: CorrectionImpactProgramGenqlSelection
+    /** Questions the applicant has not answered that would become required. */
+    newPrompts?: CorrectionImpactPromptGenqlSelection
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
+/** A program an unsaved correction would make ineligible. */
+export interface CorrectionImpactProgramGenqlSelection{
+    programKey?: boolean | number
+    /** The reason given by the requirement that would disqualify the program. */
+    reason?: boolean | number
+    title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
+/** A prompt affected by an unsaved correction. */
+export interface CorrectionImpactPromptGenqlSelection{
+    promptKey?: boolean | number
+    title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
+/** One prompt the applicant still has to deal with after corrections were released. */
+export interface CorrectionOutstandingGenqlSelection{
+    /** Titles of the applications that cannot advance until this prompt is dealt with. */
+    programsHeld?: boolean | number
+    promptKey?: boolean | number
+    /** The reason shown to the applicant, when the answer was invalidated. */
+    reason?: boolean | number
+    state?: boolean | number
+    title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+
 /** This represents an index as registered by one of the project's prompt definitions. */
 export interface IndexCategoryGenqlSelection{
     /** If this is > 0, the index values should be shown on the main app request list page, sorted by this priority in descending order. */
@@ -1905,11 +2029,13 @@ export interface MutationGenqlSelection{
     reopenAppRequest?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID']} })
     /** Reopens a program that was marked complete with completeApplication, while the appRequest is still in WORKFLOW_NONBLOCKING, so its non-blocking prompts can be edited again. Not available for an application that completed on its own because it had no non-blocking workflow left open. */
     reopenApplication?: (ValidatedAppRequestResponseGenqlSelection & { __args: {applicationId: Scalars['ID']} })
+    /** Release the outstanding corrections to the applicant while the app request stays in the review phase. The applicant may then change only the invalidated answers, answer any follow-up question a change reveals, and confirm an earlier answer a change brings back - each once. Reviewers keep working meanwhile. The release closes on its own when nothing is left for the applicant, so a later invalidation has to be released again. Sends the applicant one email listing what needs attention. */
+    requestCorrections?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID']} })
     /** Rescinds the approved and/or accepted application. */
     rescind?: (ValidatedAppRequestResponseGenqlSelection & { __args: {applicationId: Scalars['ID'], reason: Scalars['String'], validateOnly?: (Scalars['Boolean'] | null)} })
     /** Restores a previously rescinded application to its previous state. */
     restore?: (ValidatedAppRequestResponseGenqlSelection & { __args: {applicationId: Scalars['ID'], reason: Scalars['String'], validateOnly?: (Scalars['Boolean'] | null)} })
-    /** Return the app request to the applicant phase. This is only available if the app request is in a state that allows returning. */
+    /** Return the app request to the applicant phase. This is only available if the app request is in a state that allows returning. Any application in a blocking workflow stage is taken out of it: once resubmitted the request is reviewed again from the start and must be advanced back into workflow. Reviewer answers are kept. */
     returnToApplicant?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID']} })
     /** If request is complete, undo and return to non-blocking workflow. */
     returnToNonBlocking?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID']} })
@@ -2334,6 +2460,8 @@ export interface ValidatedAnnouncementResponseGenqlSelection{
 
 export interface ValidatedAppRequestResponseGenqlSelection{
     appRequest?: AppRequestGenqlSelection
+    /** Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about. */
+    correctionImpact?: CorrectionImpactGenqlSelection
     messages?: MutationMessageGenqlSelection
     /** Returned by updatePrompt: what each requirement has to say about the prompt being updated. With validateOnly this reflects the unsaved answer, evaluated without being stored, so a form can show requirement feedback as the user types; otherwise it reflects what was just saved. Null from other mutations. */
     statusReasons?: PromptStatusReasonGenqlSelection
@@ -2636,6 +2764,38 @@ export interface ValidatedResponseGenqlSelection{
     
 
 
+    const CorrectionImpact_possibleTypes: string[] = ['CorrectionImpact']
+    export const isCorrectionImpact = (obj?: { __typename?: any } | null): obj is CorrectionImpact => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isCorrectionImpact"')
+      return CorrectionImpact_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const CorrectionImpactProgram_possibleTypes: string[] = ['CorrectionImpactProgram']
+    export const isCorrectionImpactProgram = (obj?: { __typename?: any } | null): obj is CorrectionImpactProgram => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isCorrectionImpactProgram"')
+      return CorrectionImpactProgram_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const CorrectionImpactPrompt_possibleTypes: string[] = ['CorrectionImpactPrompt']
+    export const isCorrectionImpactPrompt = (obj?: { __typename?: any } | null): obj is CorrectionImpactPrompt => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isCorrectionImpactPrompt"')
+      return CorrectionImpactPrompt_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const CorrectionOutstanding_possibleTypes: string[] = ['CorrectionOutstanding']
+    export const isCorrectionOutstanding = (obj?: { __typename?: any } | null): obj is CorrectionOutstanding => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isCorrectionOutstanding"')
+      return CorrectionOutstanding_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
     const IndexCategory_possibleTypes: string[] = ['IndexCategory']
     export const isIndexCategory = (obj?: { __typename?: any } | null): obj is IndexCategory => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isIndexCategory"')
@@ -2929,6 +3089,12 @@ export const enumApplicationStatus = {
    PENDING: 'PENDING' as const,
    REJECTED: 'REJECTED' as const,
    RESCINDED: 'RESCINDED' as const
+}
+
+export const enumCorrectionState = {
+   NEEDS_CONFIRMATION: 'NEEDS_CONFIRMATION' as const,
+   NOT_CORRECTED: 'NOT_CORRECTED' as const,
+   UNANSWERED: 'UNANSWERED' as const
 }
 
 export const enumIneligiblePhases = {

@@ -1,5 +1,5 @@
 import { MutationMessage, PromptDefinition, InvalidatedResponse } from '@reqquest/api'
-import { AssessMaintainSysDocumentationData, AssessMaintainSysDocumentationSchema, AssessSupportCommunicationData, AssessSupportCommunicationSchema, AssessTechincalTroubleshootingData, AssessTechincalTroubleshootingSchema, MaintainSysDocumentationData, MaintainSysDocumentationSchema, SupportCommunicationData, SupportCommunicationSchema, TechincalTroubleshootingData, TechincalTroubleshootingSchema } from '../models/index.js'
+import { AssessMaintainSysDocumentationData, AssessMaintainSysDocumentationSchema, AssessSupportCommunicationData, AssessSupportCommunicationSchema, AssessTechincalTroubleshootingData, AssessTechincalTroubleshootingSchema, MaintainSysDocumentationData, MaintainSysDocumentationSchema, SupportCommunicationData, SupportCommunicationSchema, TechincalTroubleshootingData, TechincalTroubleshootingSchema, TechnicalTroubleshootingHelpData, TechnicalTroubleshootingHelpSchema } from '../models/index.js'
 import { MutationMessageType } from '@txstate-mws/graphql-server'
 import { fileHandler } from 'fastify-txstate'
 import { OptOutData, OptOutSchema } from '../models/optOut.models.js'
@@ -32,6 +32,25 @@ export const technical_troubleshooting_prompt: PromptDefinition<TechincalTrouble
     const messages: MutationMessage[] = []
     if (data.describeTechincalTroubleshooting == null) messages.push({ type: MutationMessageType.error, message: 'This field is required', arg: 'describeTechincalTroubleshooting' })
 
+    return messages
+  },
+  invalidUponChange: [{ promptKey: 'assess_technical_troubleshooting_prompt' }]
+}
+
+/**
+ * Follow-up to technical_troubleshooting_prompt, asked only when the applicant says they had outside
+ * help. It is here to exercise targeted corrections: a reviewer can send the first prompt back, and
+ * the applicant's corrected answer can then reveal this one (never answered) or bring it back with
+ * an answer from before they changed their mind (needs confirming).
+ */
+export const technical_troubleshooting_help_prompt: PromptDefinition<TechnicalTroubleshootingHelpData> = {
+  key: 'technical_troubleshooting_help_prompt',
+  title: 'Outside Help With Troubleshooting',
+  description: 'Outside Help With Troubleshooting',
+  schema: TechnicalTroubleshootingHelpSchema,
+  validate: (data, config) => {
+    const messages: MutationMessage[] = []
+    if (data.describeHelp == null) messages.push({ type: MutationMessageType.error, message: 'This field is required', arg: 'describeHelp' })
     return messages
   },
   invalidUponChange: [{ promptKey: 'assess_technical_troubleshooting_prompt' }]

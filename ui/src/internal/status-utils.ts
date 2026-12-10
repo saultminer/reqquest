@@ -520,3 +520,35 @@ export function getPeriodDisplayInfo (period: any) {
     canStartNew: status === 'open' && period.reviewed === true
   }
 }
+
+export interface CorrectionItem {
+  id: string
+  key: string
+  title: string
+  kind: 'correct' | 'confirm' | 'answer'
+  reason?: string
+  programs: string[]
+}
+
+const CORRECTION_CONFIRM_PREFIX = 'Your correction made this question relevant again.'
+
+export function correctionItems (applications: { title: string, requirements: { type: RequirementType, prompts: { id: string, key?: string, title: string, answered: boolean, invalidated: boolean, invalidatedReason?: string | null, actions: { update: boolean } }[] }[] }[]): CorrectionItem[] {
+  const items = new Map<string, CorrectionItem>()
+  for (const application of applications) {
+    for (const requirement of application.requirements) {
+      if (!submissionRequirementTypes.has(requirement.type)) continue
+      for (const prompt of requirement.prompts) {
+        if (!prompt.actions.update || (prompt.answered && !prompt.invalidated)) continue
+        const key = prompt.key ?? prompt.title
+        let item = items.get(key)
+        if (!item) {
+          const kind = !prompt.invalidated ? 'answer' : prompt.invalidatedReason?.startsWith(CORRECTION_CONFIRM_PREFIX) ? 'confirm' : 'correct'
+          item = { id: prompt.id, key, title: prompt.title, kind, reason: prompt.invalidated ? prompt.invalidatedReason ?? DEFAULT_INVALIDATED_REASON : undefined, programs: [] }
+          items.set(key, item)
+        }
+        if (!item.programs.includes(application.title)) item.programs.push(application.title)
+      }
+    }
+  }
+  return Array.from(items.values())
+}

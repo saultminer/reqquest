@@ -1,4 +1,5 @@
 export * from './applicantReturn.template.js'
+export * from './applicantCorrections.template.js'
 export * from './applicantStart.template.js'
 export * from './reviewComplete.template.js'
 export * from './applicationComplete.tempate.js'

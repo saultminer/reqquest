@@ -136,6 +136,7 @@ import Organization from './rc/Organization.svelte'
 import AssessOrganization from './rc/AssessOrganization.svelte'
 import CommunicationDisplay from './rc/CommunicationDisplay.svelte'
 import TechnicalTroubleshooting from './rc/TechnicalTroubleshooting.svelte'
+import TechnicalTroubleshootingHelp from './rc/TechnicalTroubleshootingHelp.svelte'
 import AssessTechnicalTroubleshooting from './rc/AssessTechnicalTroubleshooting.svelte'
 import SupportCommunication from './rc/SupportCommunication.svelte'
 import AssessSupportCommunication from './rc/AssessSupportCommunication.svelte'
@@ -159,6 +160,7 @@ import AssessAttentionDetailDisplay from './rc/AssessAttentionDetailDisplay.svel
 import OrganizationDisplay from './rc/OrganizationDisplay.svelte'
 import AssessOrganizationDisplay from './rc/AssessOrganizationDisplay.svelte'
 import TechnicalTroubleshootingDisplay from './rc/TechnicalTroubleshootingDisplay.svelte'
+import TechnicalTroubleshootingHelpDisplay from './rc/TechnicalTroubleshootingHelpDisplay.svelte'
 import AssessTechnicalTroubleshootingDisplay from './rc/AssessTechnicalTroubleshootingDisplay.svelte'
 import SupportCommunicationDisplay from './rc/SupportCommunicationDisplay.svelte'
 import AssessSupportCommunicationDisplay from './rc/AssessSupportCommunicationDisplay.svelte'
@@ -536,6 +538,7 @@ function configureDemoInstanceParams (): AnyUIConfig {
         organization_prompt: { formComponent: Organization, displayComponent: OrganizationDisplay },
         assess_organization_prompt: { formComponent: AssessOrganization, displayComponent: AssessOrganizationDisplay },
         technical_troubleshooting_prompt: { formComponent: TechnicalTroubleshooting, displayComponent: TechnicalTroubleshootingDisplay },
+        technical_troubleshooting_help_prompt: { formComponent: TechnicalTroubleshootingHelp, displayComponent: TechnicalTroubleshootingHelpDisplay },
         assess_technical_troubleshooting_prompt: { formComponent: AssessTechnicalTroubleshooting, displayComponent: AssessTechnicalTroubleshootingDisplay, formMode: 'full', loader: { skeletonComponent: GeneralTextSkeleton } },
         support_communication_prompt: { formComponent: SupportCommunication, displayComponent: SupportCommunicationDisplay },
         assess_support_communication_prompt: { formComponent: AssessSupportCommunication, displayComponent: AssessSupportCommunicationDisplay },

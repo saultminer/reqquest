@@ -1,5 +1,7 @@
 import { expect, test } from './fixtures.js'
-import { applicationAction, expectAction, expectRefused, seededPeriodId, submitQualifiedRequest, updatePromptMutation, type Graphql } from './complex.flow.js'
+import { applicationAction, expectAction, expectRefused, requestAction, seededPeriodId, submitQualifiedRequest, updatePromptMutation, type Graphql } from './complex.flow.js'
+import { correctionsState, previewImpact, savePrompt } from './corrections.flow.js'
+import { promptMapApplicantQualified } from './complex.promptdata.js'
 
 /**
  * An invalidated answer holds every application that rests on it. The complex demo's three programs all share
@@ -99,6 +101,46 @@ test.describe.serial('A correction on a shared answer holds every program that u
         expect(row.awaitingCorrection, app.programKey).toEqual(false)
       }
       for (const row of promptsOf(app, residenceReview)) expect(row.correctionsCaused, app.programKey).toEqual([])
+    }
+  })
+
+  test('Reviewer - releasing a shared correction lists every program it holds, once', async ({ suRequest }) => {
+    const before = await applications(suRequest.graphql, appRequestId)
+    const [review] = before.flatMap(a => promptsOf(a, residenceReview))
+    await expectAction(suRequest.graphql, 'updatePrompt', updatePromptMutation, { promptId: review.id, data: { residencyInfoAcceptable: false, corrections: correction } })
+    await expectAction(suRequest.graphql, 'requestCorrections', requestAction('requestCorrections'), { appRequestId })
+
+    const state = await correctionsState(suRequest.graphql, appRequestId)
+    expect(state.phase).toEqual('SUBMITTED')
+    expect(state.correctionsOutstanding).toHaveLength(1)
+    expect(state.correctionsOutstanding[0]).toMatchObject({ promptKey: residence, state: 'NOT_CORRECTED', reason: correction })
+    expect([...state.correctionsOutstanding[0].programsHeld].sort()).toEqual(before.map(a => a.title).sort())
+  })
+
+  test('Applicant - is warned when a correction to the shared answer would disqualify every program', async ({ request }) => {
+    const residenceAnswer = promptMapApplicantQualified.get(residence)!.get('pass_0')
+    const impact = await previewImpact(request.graphql, appRequestId, residence, { ...residenceAnswer, state: 'Ohio' })
+    expect(impact?.disqualifiedPrograms.map(p => p.programKey).sort()).toEqual([...programs].sort())
+    // nothing was saved by asking
+    expect((await correctionsState(request.graphql, appRequestId)).correctionsRequestedAt).not.toBeNull()
+  })
+
+  test('Applicant - one correction releases all three programs and sends the check back for review', async ({ request, suRequest }) => {
+    const residenceAnswer = promptMapApplicantQualified.get(residence)!.get('pass_0')
+    await savePrompt(request.graphql, appRequestId, residence, { ...residenceAnswer, zipCode: '76901' })
+
+    const applicant = await correctionsState(request.graphql, appRequestId)
+    expect(applicant.phase).toEqual('SUBMITTED')
+    expect(applicant.correctionsRequestedAt).toBeNull()
+    expect(applicant.prompts.some(p => p.actions.update)).toEqual(false)
+
+    for (const app of await applications(suRequest.graphql, appRequestId)) {
+      for (const row of promptsOf(app, residence)) {
+        expect(row.invalidated, app.programKey).toEqual(false)
+        expect(row.awaitingCorrection, app.programKey).toEqual(false)
+      }
+      // each program is now waiting on the reviewer, not the applicant
+      for (const row of promptsOf(app, residenceReview)) expect(row.invalidated, app.programKey).toEqual(true)
     }
   })
 })

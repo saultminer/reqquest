@@ -41,7 +41,9 @@ export const review_applicant_state_residence_app_req: RequirementDefinition = {
   resolve: (data, config) => {
     const revResInfoData = data.review_applicant_state_residence_info_prompt as ReviewStateResidenceInfoPromptData
     if (revResInfoData == null) return { status: RequirementStatus.PENDING }
-    // TODO: Question, should a correction flow leave in pending state for corrections or disqualify before reviewer return??
+    // DISQUALIFYING rather than PENDING on purpose. Marking the answer unacceptable also invalidates the applicant's
+    // prompt, and that outstanding correction is what holds the application in review (awaitingCorrection), not this
+    // status. So the status can honestly say what the answers on file amount to; either choice holds the same way.
     if (!revResInfoData.residencyInfoAcceptable) return { status: RequirementStatus.DISQUALIFYING }
     return { status: RequirementStatus.MET }
   }

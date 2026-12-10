@@ -13,7 +13,8 @@ export const load: PageLoad = async ({ url, parent }) => {
   if (!access.viewAppRequestList) throw error(403)
   const { page, pagesize } = extractPaginationParams(url)
   const { status, ...rest } = extractMergedFilters(url)
-  const filters: Omit<AppRequestFilter, 'indexes'> = { ...rest, ...splitStatusFilter(status) }
+  // a boolean does not survive the URL as one, and the API will not take the string
+  const filters: Omit<AppRequestFilter, 'indexes'> = { ...rest, ...splitStatusFilter(status), ...(rest.correctionsRequested == null ? {} : { correctionsRequested: String(rest.correctionsRequested) === 'true' }) }
   const [response, allPeriods, programs] = await Promise.all([
     api.getAppRequests(filters, { page, perPage: pagesize }),
     api.getPeriodList(),

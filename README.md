@@ -627,7 +627,69 @@ on it. The notice is hidden while that reviewer answer has itself been invalidat
 reason it needs re-review shows. An application is not held when the invalidated answer can no longer change its outcome,
 for instance when an earlier requirement has already disqualified it.
 
-At present the applicant can only make the correction once the request has been returned to them.
+The applicant is not told about a correction a reviewer raised, and cannot make it, until a reviewer
+hands it over. There are two ways to do that.
+
+**Return to applicant** hands back the whole request. It leaves review, the applicant may change any
+answer, programs can qualify or disqualify before it is resubmitted, and reviewers can do nothing
+with it meanwhile.
+
+**Request corrections** (the `requestCorrections` mutation, the `AppRequest.request_corrections`
+control) hands back only what needs fixing. The request stays in review, so reviewers keep working
+on other requirements and other programs. The applicant may save a prompt only when it is in the
+*correction set*: an applicant prompt their application still reaches, not locked, in an application
+that is still in review, that is either
+
+- invalidated and holding the application, or
+- unanswered under a requirement that is pending because of it.
+
+Saving an answer takes it out of the set, so each prompt is answered once and is then the
+reviewer's again. The applicant's change invalidates the reviewer's check in the usual way, which is
+how the reviewer comes to look at it again. When nothing is left in the set the release closes by
+itself; if the reviewer rejects the correction, it has to be released again.
+
+#### What a correction can set off
+A requirement's `resolve` only sees the answers to its own prompts and the statuses of earlier
+requirements, so a corrected answer to prompt P can reach another applicant prompt Q only in these ways:
+
+| | How | What happens to Q | Applicant action |
+|---|---|---|---|
+| 1 | A requirement with P now resolves earlier | Q becomes unreachable; its answer is kept | None |
+| 2 | That requirement is pending again and reaches a Q never answered | Q joins the correction set | Answer Q |
+| 3 | Same, but Q holds an answer from a path the applicant left before submitting | Q is invalidated with a request to confirm it | Confirm or change Q |
+| 4 | Q's `validate` reads P and Q's answer no longer passes | Q is unanswered and joins the set | Answer Q again |
+| 5 | P's own `invalidUponChange` names Q | Q is invalidated and joins the set | Correct Q |
+| 6 | A requirement that reads both P and Q now resolves differently | Nothing: Q stays read-only | None possible |
+| 7 | A later requirement reads the earlier requirement's status | 1-6 again for its prompts | As above |
+| 8 | P is shared with another program | 1-7 again in every program still in review | As above |
+
+So the applicant is only ever asked for more through 2-5, each prompt once, and never for more
+questions than the same answer would have raised before submission. Row 3 exists only here: before
+submission the applicant can see and revisit every answer, but under a release they cannot, so an
+answer that comes back into play is put in front of them instead of being used unseen. Before saving,
+the corrections screen runs the change as a dry run (`updatePrompt` with `validateOnly` returns
+`correctionImpact`) and asks the applicant to confirm when it would add questions, ask for a
+confirmation, or make a program ineligible.
+
+#### What it does not do
+- **Row 6.** If the corrected answer, combined with one the applicant was not asked to change, now
+  disqualifies a program, the applicant cannot change the other answer. The program resolves on the
+  answers given. A reviewer who wants it reconsidered can invalidate that answer too, or return the request.
+- **Locked prompts.** A prompt shared with a program that is already in blocking workflow or has
+  completed review is locked for the whole request, and cannot be corrected this way. Request
+  corrections is not offered while every outstanding correction is locked; reverse the other program
+  or return the request.
+- **Programs past review.** Applicant requirements are not re-evaluated once an application is in a
+  blocking workflow stage, so nothing there can be released.
+- **A stalled applicant.** An applicant who corrects one answer and leaves a follow-up unanswered
+  leaves that requirement pending, and the program cannot finish review. The release stays open and the
+  reviewer screen lists exactly what is outstanding (`AppRequest.correctionsOutstanding`) and when
+  the applicant last saved; the request list can be filtered to requests waiting on the applicant. A
+  reviewer permitted to edit applicant answers can answer it, or return the request. No reminder is
+  sent automatically - a project can send one from its `scheduled` hook using `correctionsRequestedAt`.
+
+Existing installations must grant `AppRequest.request_corrections` to the roles that should have it;
+only the seeded Reviewer role of a new installation gets it automatically.
 
 ## Roles
 Roles represent a set of access privileges that can be assigned to a group of users. Each

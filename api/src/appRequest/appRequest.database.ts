@@ -40,6 +40,7 @@ export interface AppRequestRow {
   createdAt: Date
   updatedAt: Date
   submittedAt: Date | null
+  correctionsRequestedAt?: Date | null
   closedAt: Date | null
   dataVersion: number
   periodClosesAt: Date | null
@@ -192,6 +193,10 @@ function processFilters (filter?: AppRequestFilter) {
     where.push('ar.reviewStarted = ?')
     binds.push(filter.reviewStarted ? 1 : 0)
   }
+  if (filter?.correctionsRequested != null) {
+    // the CSV route passes filters through from the query string, where a boolean arrives as text
+    where.push(String(filter.correctionsRequested) === 'true' ? 'ar.correctionsRequestedAt IS NOT NULL' : 'ar.correctionsRequestedAt IS NULL')
+  }
   if (filter?.complete != null) {
     if (filter.complete) where.push('ar.phase = ?')
     else where.push('ar.phase != ?')
@@ -200,7 +205,7 @@ function processFilters (filter?: AppRequestFilter) {
   return { joins, where, binds }
 }
 
-const appRequestColumns = `ar.id, ar.periodId, ar.userId, ar.reviewStarted, ar.status, ar.phase, ar.computedStatus, ar.createdAt, ar.updatedAt, ar.closedAt, ar.dataVersion, ar.computedReadyToComplete, ar.computedAwaitingCorrection,
+const appRequestColumns = `ar.id, ar.periodId, ar.userId, ar.reviewStarted, ar.status, ar.phase, ar.computedStatus, ar.createdAt, ar.updatedAt, ar.closedAt, ar.dataVersion, ar.computedReadyToComplete, ar.computedAwaitingCorrection, ar.correctionsRequestedAt,
       p.code AS periodCode, p.closeDate AS periodClosesAt, p.archiveDate AS periodArchivesAt, p.openDate AS periodOpensAt`
 
 export async function getAppRequestForEvaluation (internalId: number, tdb: Queryable) {
@@ -303,13 +308,15 @@ export function appRequestComputedRow (appRequest: AppRequest) {
   return {
     computedStatus: appRequest.status,
     computedReadyToComplete: appRequest.readyToComplete ? 1 : 0,
-    computedAwaitingCorrection: appRequest.awaitingCorrection ? 1 : 0
+    computedAwaitingCorrection: appRequest.awaitingCorrection ? 1 : 0,
+    correctionsRequested: appRequest.correctionsRequestedAt ? 1 : 0
   }
 }
 
 export async function updateAppRequestComputed (appRequest: AppRequest, db: Queryable) {
-  const { computedStatus, computedReadyToComplete, computedAwaitingCorrection } = appRequestComputedRow(appRequest)
-  await db.execute('UPDATE app_requests SET computedStatus = ?, computedReadyToComplete = ?, computedAwaitingCorrection = ? WHERE id = ?', [computedStatus, computedReadyToComplete, computedAwaitingCorrection, appRequest.internalId])
+  const { computedStatus, computedReadyToComplete, computedAwaitingCorrection, correctionsRequested } = appRequestComputedRow(appRequest)
+  // evaluation never opens a corrections release, it only closes one that has nothing left in it
+  await db.execute('UPDATE app_requests SET computedStatus = ?, computedReadyToComplete = ?, computedAwaitingCorrection = ?, correctionsRequestedAt = (CASE WHEN ? THEN correctionsRequestedAt ELSE NULL END) WHERE id = ?', [computedStatus, computedReadyToComplete, computedAwaitingCorrection, correctionsRequested, appRequest.internalId])
 }
 
 export async function createAppRequest (periodId: number, userId: number) {
@@ -364,12 +371,49 @@ export async function appRequestReturnToApplicant (appRequestId: number, dataVer
     const where = dataVersion != null ? ' AND dataVersion = ?' : ''
     const binds: any[] = [AppRequestPhase.STARTED, appRequestId]
     if (dataVersion != null) binds.push(dataVersion)
-    const updated = await db.update('UPDATE app_requests SET phase = ?, submittedAt = NULL WHERE id = ?' + where, binds)
+    const updated = await db.update('UPDATE app_requests SET phase = ?, submittedAt = NULL, correctionsRequestedAt = NULL WHERE id = ?' + where, binds)
     if (!updated) throw new Error('Someone else is working on the same request and made changes since you loaded. Reload the page to try again.')
     await clearIneligiblePreSubmit(appRequestId, db)
     await clearWorkflowStages(appRequestId, db)
     await evaluateAppRequest(appRequestId, db)
   })
+}
+
+/**
+ * Release the outstanding corrections to the applicant without leaving the review phase. Evaluation
+ * closes the release again as soon as nothing is left for the applicant to correct.
+ */
+export async function appRequestRequestCorrections (appRequestId: number) {
+  await appRequestTransaction(appRequestId, async db => {
+    const updated = await db.update('UPDATE app_requests SET correctionsRequestedAt = NOW() WHERE id = ? AND phase = ? AND correctionsRequestedAt IS NULL', [appRequestId, AppRequestPhase.SUBMITTED])
+    if (!updated) throw new Error('Corrections cannot be requested on this request right now. Reload the page to see its current state.')
+    await evaluateAppRequest(appRequestId, db)
+  })
+}
+
+/**
+ * Restore a release that an evaluation closed part-way through a save. Only for the applicant's own
+ * save path, which flags further prompts after that evaluation; a reviewer opens a release with
+ * appRequestRequestCorrections.
+ */
+export async function reopenCorrectionsRelease (appRequestId: number, requestedAt: Date, tdb: Queryable) {
+  await tdb.update('UPDATE app_requests SET correctionsRequestedAt = ? WHERE id = ? AND phase = ?', [requestedAt, appRequestId, AppRequestPhase.SUBMITTED])
+}
+
+export const correctionsRequestedActivity = { action: 'Requested', description: 'Corrections from applicant' }
+
+/**
+ * When the applicant last saved an answer under the current corrections release, so a stalled
+ * correction can be told from an active one. Ordered by activity id against the release's own log
+ * entry rather than by time: timestamps are whole seconds, and a save made in the same second as the
+ * release, just before it, would otherwise count.
+ */
+export async function getLastApplicantSaveSinceRelease (appRequestId: number, userId: number, tdb: Queryable = db) {
+  return await tdb.getval<Date>(`
+    SELECT MAX(createdAt) FROM app_request_activity
+    WHERE appRequestId = ? AND userId = ? AND action = 'Updated'
+      AND id > (SELECT MAX(id) FROM app_request_activity WHERE appRequestId = ? AND action = ? AND description = ?)
+  `, [appRequestId, userId, appRequestId, correctionsRequestedActivity.action, correctionsRequestedActivity.description])
 }
 
 /** the final status of a completed request: the best outcome any of its applications reached */

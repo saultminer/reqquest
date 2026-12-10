@@ -1,7 +1,7 @@
 <script lang="ts">
   import { BadgeNumber, FieldTextArea, PanelDialog, PanelFormDialog } from '@txstate-mws/carbon-svelte'
   import { toasts } from '@txstate-mws/svelte-components'
-  import { ReviewerQuestions, AppRequestActions, SystemDeterminationNotice } from '$internal/components'
+  import { CorrectionsOutstandingNotice, ReviewerQuestions, AppRequestActions, SystemDeterminationNotice } from '$internal/components'
   import { Button, InlineNotification, Select, SelectItem } from 'carbon-components-svelte'
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import Pen from 'carbon-icons-svelte/lib/Pen.svelte'
@@ -286,6 +286,7 @@
       </InfoCard>
     {/if}
   </svelte:fragment>
+  {#if basicRequestData}<CorrectionsOutstandingNotice {basicRequestData} />{/if}
   <ReviewerQuestions {sections} {lastStageKey} {appRequest} {application} {promptIndicator} {promptStatusReasons} {basicRequestData} bind:loading/>
 </ApproveLayout>
 

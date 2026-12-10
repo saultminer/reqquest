@@ -86,6 +86,7 @@ declare module '@reqquest/api' {
       | 'step2_post_residence_prompt'
       | 'step3_post_residence_prompt'
       | 'support_communication_prompt'
+      | 'technical_troubleshooting_help_prompt'
       | 'technical_troubleshooting_prompt'
       | 'terms_and_conditions_prompt'
       | 'thanks_or_no_thanks_prompt'

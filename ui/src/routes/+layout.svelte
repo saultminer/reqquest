@@ -49,6 +49,13 @@
           routeId: '/requests/[id]/apply/[promptId]',
           title: page => page.data.promptsById?.[page.params.promptId ?? '']?.navTitle ?? 'Unknown Prompt'
         }]
+      }, {
+        title: 'Corrections requested',
+        routeId: '/requests/[id]/corrections',
+        children: [{
+          routeId: '/requests/[id]/corrections/[promptId]',
+          title: page => page.data.correctionsById?.[page.params.promptId ?? '']?.title ?? 'Correction'
+        }]
       }]
     },
     {

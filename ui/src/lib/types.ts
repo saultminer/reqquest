@@ -80,7 +80,7 @@ export interface ApplicationForDetails {
   }[]
 }
 
-export const phaseChangeMutations = ['submitAppRequest', 'returnToApplicant', 'completeReview', 'returnToReview', 'acceptOffer', 'returnToOffer', 'completeRequest', 'returnToNonBlocking'] as const
+export const phaseChangeMutations = ['submitAppRequest', 'returnToApplicant', 'completeReview', 'returnToReview', 'acceptOffer', 'returnToOffer', 'completeRequest', 'returnToNonBlocking', 'requestCorrections'] as const
 export type PhaseChangeMutations = typeof phaseChangeMutations[number]
 
 export type OptOutApplication = ApplicationForDetails & { prompt: AnsweredPrompt }
@@ -101,7 +101,8 @@ export const translateMutations = {
   acceptOffer: 'accepted offer',
   returnToOffer: 'returned request to applicant to accept offer',
   completeRequest: 'marked request as complete',
-  returnToNonBlocking: 'returned request to non-blocking workflow tasks'
+  returnToNonBlocking: 'returned request to non-blocking workflow tasks',
+  requestCorrections: 'requested corrections from applicant'
 }
 
 export function phaseChangeSuccessMessage (action: PhaseChangeMutations, appRequestWord: string) {
@@ -113,7 +114,8 @@ export function phaseChangeSuccessMessage (action: PhaseChangeMutations, appRequ
     acceptOffer: 'Offer accepted.',
     returnToOffer: `${appRequestWord} returned to 'Offer pending'.`,
     completeRequest: `${appRequestWord} review finalized.`,
-    returnToNonBlocking: 'Review reactivated.'
+    returnToNonBlocking: 'Review reactivated.',
+    requestCorrections: 'Corrections requested from applicant.'
   }
   return messages[action]
 }

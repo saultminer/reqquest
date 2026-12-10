@@ -122,7 +122,10 @@ export const other_cats_vaccines_prompt: PromptDefinition<VaccinePromptData> = {
       if (!data.felineHIVDoc) messages.push({ type: MutationMessageType.error, message: 'Please upload feline HIV vaccination record.', arg: 'felineHIVDoc' })
     }
     return messages
-  }
+  },
+  // a changed upload has to be looked at again: without this the reviewer's earlier "unsatisfactory" stays on file
+  // and the corrected application reads as settled and ineligible
+  invalidUponChange: [{ promptKey: 'vaccine_review_prompt' }]
 }
 
 export const vaccine_review_prompt: PromptDefinition<VaccineReviewPromptData> = {

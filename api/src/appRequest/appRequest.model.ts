@@ -117,6 +117,7 @@ export class AppRequest {
     this.dataVersion = row.dataVersion
     this.readyToComplete = !!row.computedReadyToComplete
     this.awaitingCorrection = !!row.computedAwaitingCorrection
+    this.correctionsRequestedAt = row.correctionsRequestedAt ? DateTime.fromJSDate(row.correctionsRequestedAt) : undefined
   }
 
   @Field(type => ID)
@@ -145,6 +146,9 @@ export class AppRequest {
 
   @Field({ description: 'True when at least one reachable prompt anywhere on this request has been invalidated and must be re-answered. Status and phase are computed from the answers on file, so use this flag to explain that the request is held back awaiting a correction.' })
   awaitingCorrection: boolean
+
+  @Field({ nullable: true, description: 'When a reviewer released the outstanding corrections to the applicant, who may then fix them while the request stays in review. Null when nothing is released. It clears itself once the applicant has nothing left to correct, so a later invalidation has to be released again.' })
+  correctionsRequestedAt?: DateTime
 
   periodClosesAt?: DateTime
   periodArchivesAt?: DateTime
@@ -343,6 +347,9 @@ export class AppRequestFilter {
   @Field({ nullable: true, description: 'Only return appRequests that have had their review started. true -> return review started, false -> return not started. Note that this is NOT mutually exclusive with complete or closed, it very simply means that a non-applicant has taken an action on it.' })
   reviewStarted?: boolean
 
+  @Field({ nullable: true, description: 'true -> only return appRequests whose corrections have been released to the applicant and are still outstanding. false -> only return appRequests that are not waiting on the applicant for corrections.' })
+  correctionsRequested?: boolean
+
   internalIds?: number[]
   userInternalIds?: number[]
 }
@@ -377,6 +384,72 @@ export class PromptStatusReason {
   fieldReasons!: PromptFieldReason[]
 }
 
+@ObjectType({ description: 'A prompt affected by an unsaved correction.' })
+export class CorrectionImpactPrompt {
+  @Field()
+  promptKey!: string
+
+  @Field()
+  title!: string
+}
+
+@ObjectType({ description: 'A program an unsaved correction would make ineligible.' })
+export class CorrectionImpactProgram {
+  @Field()
+  programKey!: string
+
+  @Field()
+  title!: string
+
+  @Field({ nullable: true, description: 'The reason given by the requirement that would disqualify the program.' })
+  reason?: string
+}
+
+@ObjectType({ description: 'What saving a correction would change beyond the corrected prompt, so the applicant can be warned first.' })
+export class CorrectionImpact {
+  @Field(type => [CorrectionImpactPrompt], { description: 'Questions the applicant has not answered that would become required.' })
+  newPrompts!: CorrectionImpactPrompt[]
+
+  @Field(type => [CorrectionImpactPrompt], { description: 'Questions that become relevant again and hold an earlier answer, which the applicant will be asked to confirm.' })
+  confirmPrompts!: CorrectionImpactPrompt[]
+
+  @Field(type => [CorrectionImpactProgram], { description: 'Programs that one of the applicant\'s own requirements would disqualify.' })
+  disqualifiedPrograms!: CorrectionImpactProgram[]
+}
+
+export enum CorrectionState {
+  NOT_CORRECTED = 'NOT_CORRECTED',
+  UNANSWERED = 'UNANSWERED',
+  NEEDS_CONFIRMATION = 'NEEDS_CONFIRMATION'
+}
+registerEnumType(CorrectionState, {
+  name: 'CorrectionState',
+  description: 'Why a prompt is still waiting on the applicant after corrections were released.',
+  valuesConfig: {
+    [CorrectionState.NOT_CORRECTED]: { description: 'The answer was invalidated and the applicant has not corrected it yet.' },
+    [CorrectionState.UNANSWERED]: { description: 'A question that became required, usually because of a correction, and has not been answered.' },
+    [CorrectionState.NEEDS_CONFIRMATION]: { description: 'A correction brought this question back with an earlier answer on file, which the applicant has to confirm or change.' }
+  }
+})
+
+@ObjectType({ description: 'One prompt the applicant still has to deal with after corrections were released.' })
+export class CorrectionOutstanding {
+  @Field()
+  promptKey!: string
+
+  @Field()
+  title!: string
+
+  @Field(type => CorrectionState)
+  state!: CorrectionState
+
+  @Field({ nullable: true, description: 'The reason shown to the applicant, when the answer was invalidated.' })
+  reason?: string
+
+  @Field(type => [String], { description: 'Titles of the applications that cannot advance until this prompt is dealt with.' })
+  programsHeld!: string[]
+}
+
 @ObjectType()
 export class ValidatedAppRequestResponse extends ValidatedResponse {
   @Field(type => AppRequest, { nullable: true })
@@ -384,6 +457,9 @@ export class ValidatedAppRequestResponse extends ValidatedResponse {
 
   @Field(type => [PromptStatusReason], { nullable: true, description: 'Returned by updatePrompt: what each requirement has to say about the prompt being updated. With validateOnly this reflects the unsaved answer, evaluated without being stored, so a form can show requirement feedback as the user types; otherwise it reflects what was just saved. Null from other mutations.' })
   statusReasons?: PromptStatusReason[]
+
+  @Field(type => CorrectionImpact, { nullable: true, description: 'Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about.' })
+  correctionImpact?: CorrectionImpact
 }
 
 @ObjectType()

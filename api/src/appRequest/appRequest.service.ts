@@ -12,7 +12,9 @@ import {
   reopenAppRequest, appRequestReturnToApplicant, acceptOffer, ApplicationService, RequirementPromptService,
   AppRequestPhase, appRequestReturnToOffer, appRequestReturnToReview, promptRegistry,
   PaginationInfoWithTotalItems, Pagination, appRequestComplete, appRequestReturnToNonBlocking,
-  countAppRequests, countAppRequestApplicants, getApplications, allApplicationsAutoCompleted, isPresubmissionIneligible, ApplicationPhase, programRegistry
+  countAppRequests, countAppRequestApplicants, getApplications, allApplicationsAutoCompleted, isPresubmissionIneligible, ApplicationPhase, programRegistry,
+  promptInCorrectionSet, appRequestRequestCorrections, getLastApplicantSaveSinceRelease, correctionsRequestedActivity, RequirementPromptServiceInternal, MailService,
+  CORRECTION_CONFIRM_REASON, CorrectionState, type CorrectionOutstanding, type RequirementPrompt
 } from '../internal.js'
 import { applicationPhaseNotifications, appRequestCreatedNotifications, appRequestNotifications } from '../util/notifications.js'
 
@@ -352,6 +354,57 @@ export class AppRequestService extends AuthService<AppRequest> {
     return this.hasControl('AppRequest', 'return', appRequest.tags)
   }
 
+  mayRequestCorrectionsEver (appRequest: AppRequest) {
+    if (this.isOwn(appRequest) && !this.hasControl('AppRequest', 'review_own', appRequest.tags)) return false
+    return this.hasControl('AppRequest', 'request_corrections', appRequest.tags)
+  }
+
+  // The prompts the applicant could act on if corrections were released or can, when they are.
+  async correctionSet (appRequest: AppRequest): Promise<RequirementPrompt[]> {
+    if (appRequest.phase !== AppRequestPhase.SUBMITTED || this.isClosed(appRequest)) return []
+    const prompts = await this.svc(RequirementPromptServiceInternal).findByAppRequest(appRequest)
+    return prompts.filter(p => promptInCorrectionSet(p, p.requirementStatus, { phase: p.applicationPhase, workflowStageKey: p.applicationWorkflowStage }))
+  }
+
+  async mayRequestCorrections (appRequest: AppRequest) {
+    if (this.isClosed(appRequest)) return false
+    if (appRequest.phase !== AppRequestPhase.SUBMITTED) return false
+    if (appRequest.correctionsRequestedAt) return false
+    if (!this.mayRequestCorrectionsEver(appRequest)) return false
+    return (await this.correctionSet(appRequest)).length > 0
+  }
+
+  mayViewCorrections (appRequest: AppRequest) {
+    return this.isOwn(appRequest) && !this.isClosed(appRequest) && appRequest.phase === AppRequestPhase.SUBMITTED && appRequest.correctionsRequestedAt != null
+  }
+
+  async getCorrectionsOutstanding (appRequest: AppRequest): Promise<CorrectionOutstanding[]> {
+    if (!this.mayViewAsReviewer(appRequest)) return []
+    const rows = await this.correctionSet(appRequest)
+    if (!rows.length) return []
+    const applications = await this.svc(ApplicationService).findByAppRequest(appRequest)
+    const outstanding = new Map<string, CorrectionOutstanding>()
+    for (const row of rows) {
+      let entry = outstanding.get(row.key)
+      if (!entry) {
+        const state = !row.awaitingCorrection
+          ? CorrectionState.UNANSWERED
+          : row.invalidatedReason === CORRECTION_CONFIRM_REASON ? CorrectionState.NEEDS_CONFIRMATION : CorrectionState.NOT_CORRECTED
+        entry = { promptKey: row.key, title: row.title, state, reason: row.awaitingCorrection ? row.invalidatedReason : undefined, programsHeld: [] }
+        outstanding.set(row.key, entry)
+      }
+      const title = applications.find(a => a.internalId === row.applicationInternalId)?.title
+      if (title && !entry.programsHeld.includes(title)) entry.programsHeld.push(title)
+    }
+    return Array.from(outstanding.values())
+  }
+
+  async getCorrectionsLastApplicantSave (appRequest: AppRequest) {
+    if (!appRequest.correctionsRequestedAt || !this.mayViewAsReviewer(appRequest)) return undefined
+    const savedAt = await getLastApplicantSaveSinceRelease(appRequest.internalId, appRequest.userInternalId)
+    return savedAt ? DateTime.fromJSDate(savedAt) : undefined
+  }
+
   mayCompleteReview (appRequest: AppRequest) {
     if (this.isClosed(appRequest)) return false
     if (appRequest.phase !== AppRequestPhase.SUBMITTED) return false
@@ -637,6 +690,26 @@ export class AppRequestService extends AuthService<AppRequest> {
       },
       { action: 'Returned', description: 'Request to applicant' }
     )
+  }
+
+  async requestCorrections (appRequest: AppRequest) {
+    if (!await this.mayRequestCorrections(appRequest)) throw new Error('You may not request corrections on this app request.')
+    const response = new ValidatedAppRequestResponse()
+    const released = await this.correctionSet(appRequest)
+    await appRequestRequestCorrections(appRequest.internalId)
+    await this.recordActivity(appRequest.internalId, correctionsRequestedActivity.action, { description: correctionsRequestedActivity.description })
+    this.loaders.clear()
+    response.appRequest = (await this.findById(appRequest.id))!
+    try {
+      const corrections = new Map<string, { title: string, reason: string }>()
+      for (const prompt of released) {
+        if (!corrections.has(prompt.key)) corrections.set(prompt.key, { title: prompt.title, reason: (prompt.awaitingCorrection ? prompt.invalidatedReason : undefined) ?? 'Needs an answer.' })
+      }
+      await this.svc(MailService).sendmulti({ from: appConfig.emailConfig.from, userIds: [appRequest.userInternalId], templateKey: 'app_request_corrections', extra: { ...appConfig.emailConfig, corrections: Array.from(corrections.values()) } })
+    } catch (err) {
+      console.error(err)
+    }
+    return response
   }
 
   async acceptOffer (appRequest: AppRequest, dataVersion?: number) {

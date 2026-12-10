@@ -22,6 +22,9 @@
           * edit the answer to an acceptance-phase prompt during the acceptance phase, if permitted
   * return the app request to the applicant for more information
     * provide a reason for the return
+  * request specific corrections from the applicant while the app request stays in review, if permitted
+    * see which corrections are still waiting on the applicant, and which programs each one holds
+    * find the app requests that are waiting on the applicant
   * move the app request to the acceptance phase, if applicable
   * close the app request in any phase
   * re-open a closed app request

@@ -23,6 +23,7 @@
 
   export let data: Awaited<PageData['applicantPromptPromise']> & { dataVersion: number }
   export let statusReasons: StatusReason[] = []
+  export let correcting = false
   $: ({ prompt, appRequest: appRequestForExport, dataVersion } = data)
   $: def = uiRegistry.getPrompt(prompt.key)
   let liveStatusReasons: StatusReason[] | undefined
@@ -51,8 +52,24 @@
     return statusReasonsToFieldFeedback(reasons)
   }
 
+ async function confirmCorrectionImpact (data: any) {
+    const { correctionImpact } = await api.updatePrompt(prompt.id, data, true, dataVersion)
+    if (!correctionImpact) return true
+    const lines: string[] = []
+    for (const program of correctionImpact.disqualifiedPrograms) lines.push(`You will no longer qualify for ${program.title}${program.reason ? `: ${program.reason}` : '.'}`)
+    if (correctionImpact.newPrompts.length) lines.push(`You will need to answer: ${correctionImpact.newPrompts.map(p => p.title).join(', ')}.`)
+    if (correctionImpact.confirmPrompts.length) lines.push(`You will be asked to confirm your earlier answer to: ${correctionImpact.confirmPrompts.map(p => p.title).join(', ')}.`)
+    return await confirmationStore.confirm(`${lines.join(' ')} Once saved, this answer cannot be changed again unless the reviewer asks. Save this change?`, {
+      title: 'This change affects more than this question',
+      yesText: 'Save change',
+      noText: 'Go back'
+    })
+  }
+
  async function onSubmit (data: any) {
-    const { success, messages, data: newData, statusReasons: reasons } =  await api.updatePrompt(prompt.id, data, false, dataVersion, await confirmInvalidatedOverride())
+    const overrideInvalidated = await confirmInvalidatedOverride()
+    if (correcting && !await confirmCorrectionImpact(data)) return { success: false, messages: [], data }
+    const { success, messages, data: newData, statusReasons: reasons } =  await api.updatePrompt(prompt.id, data, false, dataVersion, overrideInvalidated)
     if (reasons) liveStatusReasons = reasons
     return {
       success,
@@ -129,8 +146,10 @@
         {#if hasPreviousPrompt}
           <Button kind="ghost" on:click={handleBack}>Back</Button>
         {/if}
-        <Button icon={submitting && !continueAfterSave ? ButtonLoadingIcon : null} type="submit" kind="secondary" disabled={submitting} on:click={() => { continueAfterSave = false }}>Save</Button>
-        <Button icon={submitting && !continueAfterSave ? ButtonLoadingIcon : null} type="submit" disabled={submitting} on:click={() => { continueAfterSave = true }}>Continue</Button>
+        {#if !correcting}
+          <Button icon={submitting && !continueAfterSave ? ButtonLoadingIcon : null} type="submit" kind="secondary" disabled={submitting} on:click={() => { continueAfterSave = false }}>Save</Button>
+        {/if}
+        <Button icon={submitting && !continueAfterSave ? ButtonLoadingIcon : null} type="submit" disabled={submitting} on:click={() => { continueAfterSave = true }}>{correcting ? 'Save correction' : 'Continue'}</Button>
       </div>
     </svelte:fragment>    
       <!-- Correction inline prompt notification -->

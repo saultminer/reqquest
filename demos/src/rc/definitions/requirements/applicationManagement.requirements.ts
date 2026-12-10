@@ -21,10 +21,14 @@ export const technical_troubleshooting_req: RequirementDefinition = {
   title: 'Technical Troubleshooting',
   navTitle: 'Technical Troubleshooting',
   description: 'Technical Troubleshooting',
-  promptKeys: ['technical_troubleshooting_prompt'],
+  promptKeys: ['technical_troubleshooting_prompt', 'technical_troubleshooting_help_prompt'],
   resolve: (data, config) => {
     const writtenAutomationData = data['technical_troubleshooting_prompt'] as TechincalTroubleshootingData
     if (writtenAutomationData?.describeTechincalTroubleshooting == null) return { status: RequirementStatus.PENDING }
+    // the follow-up prompt is only reached when the applicant had help; otherwise the requirement settles here and it is never shown
+    if (!writtenAutomationData.hadOutsideHelp) return { status: RequirementStatus.MET }
+    const helpData = data['technical_troubleshooting_help_prompt'] as { describeHelp?: string } | undefined
+    if (helpData?.describeHelp == null) return { status: RequirementStatus.PENDING }
     return { status: RequirementStatus.MET }
   }
 }

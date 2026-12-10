@@ -29,6 +29,7 @@ export interface PromptRow {
   workflowStage?: string
   applicationWorkflowStage?: string
   applicationPhase: ApplicationPhase
+  correctionsRequestedAt?: Date | null
 }
 
 function processFilters (filter: RequirementPromptFilter) {
@@ -63,7 +64,7 @@ function processFilters (filter: RequirementPromptFilter) {
 async function getRequirementPromptRows (filter: RequirementPromptFilter, tdb: Queryable) {
   const { where, binds } = processFilters(filter)
   return await tdb.getall<PromptRow>(`
-    SELECT p.*, ar.userId, ar.periodId, r.requirementKey, a.programKey, ar.status AS appRequestDbStatus, ar.phase AS appRequestDbPhase,
+    SELECT p.*, ar.userId, ar.periodId, r.requirementKey, a.programKey, ar.status AS appRequestDbStatus, ar.phase AS appRequestDbPhase, ar.correctionsRequestedAt,
       r.workflowStage, a.workflowStage AS applicationWorkflowStage, a.computedPhase AS applicationPhase, r.type AS requirementType, r.status AS requirementStatus
     FROM requirement_prompts p
     INNER JOIN application_requirements r ON r.id=p.requirementId

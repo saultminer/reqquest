@@ -188,5 +188,14 @@ export const appRequestMigrations: DatabaseMigration[] = [
         }
       }
     }
+  },
+  {
+    // set when a reviewer releases outstanding corrections to the applicant while the request stays in review;
+    // evaluation clears it again once nothing is left for the applicant to correct
+    id: '20261210000000',
+    async execute (db: Queryable) {
+      const exists = await db.getval("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_requests' AND COLUMN_NAME = 'correctionsRequestedAt'")
+      if (!exists) await db.execute('ALTER TABLE app_requests ADD COLUMN correctionsRequestedAt DATETIME NULL AFTER submittedAt')
+    }
   }
 ]

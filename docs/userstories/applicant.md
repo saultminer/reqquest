@@ -5,6 +5,9 @@
   * identify whether the app request needs my attention / action
   * understand when an app request has been returned to me
     * understand the reason for the return
+  * understand when a reviewer has asked me to correct specific answers while my app request stays in review
+    * correct only those answers, and answer any follow-up questions my corrections raise
+    * be warned before saving a correction that adds questions or makes me ineligible for a program
 * create a new app request
   * select a period to create the app request in, if more than one is open
 * continue an existing app request

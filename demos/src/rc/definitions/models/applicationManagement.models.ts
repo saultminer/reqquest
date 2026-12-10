@@ -5,11 +5,22 @@ import { UploadInfoWithSumSchema } from './shared.models.js'
 export const TechincalTroubleshootingSchema = {
   type: 'object',
   properties: {
-    describeTechincalTroubleshooting: { type: 'string' }
+    describeTechincalTroubleshooting: { type: 'string' },
+    // optional, and absent means no, so requests answered before this field existed need no migration
+    hadOutsideHelp: { type: 'boolean' }
   },
   additionalProperties: false
 } as const satisfies SchemaObject
 export type TechincalTroubleshootingData = FromSchema<typeof TechincalTroubleshootingSchema>
+
+export const TechnicalTroubleshootingHelpSchema = {
+  type: 'object',
+  properties: {
+    describeHelp: { type: 'string' }
+  },
+  additionalProperties: false
+} as const satisfies SchemaObject
+export type TechnicalTroubleshootingHelpData = FromSchema<typeof TechnicalTroubleshootingHelpSchema>
 
 export const AssessTechincalTroubleshootingSchema = {
   type: 'object',

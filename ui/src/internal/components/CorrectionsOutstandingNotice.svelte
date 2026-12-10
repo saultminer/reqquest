@@ -66,7 +66,11 @@
     max-width: none;
     margin-top: 0;
   }
+  /* the notification lays its text out in a wrapping row; the details take a row of their own under the title */
   .corrections-outstanding-detail {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    line-height: 1.4;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;

@@ -69,3 +69,43 @@ export const AssessMaintainSysDocumentationSchema = {
   additionalProperties: false
 } as const satisfies SchemaObject
 export type AssessMaintainSysDocumentationData = FromSchema<typeof AssessMaintainSysDocumentationSchema>
+
+// incident response: the corrections lab for answers read by more than one applicant requirement (see applicationManagement.prompts.ts)
+export const IncidentResponseSchema = {
+  type: 'object',
+  properties: {
+    handledIncidents: { type: 'boolean' },
+    describeIncident: { type: 'string' }
+  },
+  additionalProperties: false
+} as const satisfies SchemaObject
+export type IncidentResponseData = FromSchema<typeof IncidentResponseSchema>
+
+export const IncidentToolsSchema = {
+  type: 'object',
+  properties: {
+    tools: { type: 'string' }
+  },
+  additionalProperties: false
+} as const satisfies SchemaObject
+export type IncidentToolsData = FromSchema<typeof IncidentToolsSchema>
+
+export const OnCallRotationSchema = {
+  type: 'object',
+  properties: {
+    joinRotation: { type: 'boolean' }
+  },
+  additionalProperties: false
+} as const satisfies SchemaObject
+export type OnCallRotationData = FromSchema<typeof OnCallRotationSchema>
+
+export const AssessIncidentResponseSchema = {
+  type: 'object',
+  properties: {
+    incidentsCredible: { type: 'boolean' },
+    toolsVerified: { type: 'boolean' },
+    notes: { type: 'string' }
+  },
+  additionalProperties: false
+} as const satisfies SchemaObject
+export type AssessIncidentResponseData = FromSchema<typeof AssessIncidentResponseSchema>

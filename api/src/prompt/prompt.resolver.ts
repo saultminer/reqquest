@@ -84,6 +84,11 @@ export class RequirementPromptActionsResolver {
   update (@Ctx() ctx: RQContext, @Root() requirementPrompt: RequirementPrompt) {
     return ctx.svc(RequirementPromptService).mayUpdate(requirementPrompt)
   }
+
+  @FieldResolver(returns => Boolean, { description: 'True when the applicant, under released corrections, may re-save this answer unchanged to confirm it but not change it: a correction brought it back and other applicant requirements also read it.' })
+  confirmOnly (@Ctx() ctx: RQContext, @Root() requirementPrompt: RequirementPrompt) {
+    return ctx.svc(RequirementPromptService).mayOnlyConfirm(requirementPrompt)
+  }
 }
 
 @Resolver(of => PeriodPrompt)

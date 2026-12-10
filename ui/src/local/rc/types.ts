@@ -132,3 +132,22 @@ export interface FutureCommunicationOptIn {
 export interface HelpDeskCustomerService {
   describeCustomerService: string
 }
+
+export interface IncidentResponse {
+  handledIncidents: boolean
+  describeIncident?: string
+}
+
+export interface IncidentTools {
+  tools: string
+}
+
+export interface OnCallRotation {
+  joinRotation: boolean
+}
+
+export interface AssessIncidentResponse {
+  incidentsCredible: boolean
+  toolsVerified?: boolean
+  notes?: string
+}

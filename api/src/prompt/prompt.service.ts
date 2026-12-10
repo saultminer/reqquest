@@ -23,7 +23,7 @@ import {
   PromptStatusReason,
   PromptVisibility,
   CorrectionCaused,
-  promptInCorrectionSet, isApplicantCorrectable, evaluateAppRequest, CORRECTION_CONFIRM_REASON, CorrectionImpact, reopenCorrectionsRelease,
+  promptInCorrectionSet, promptInReleaseSet, correctsInPlace, correctionConfirmOnly, isApplicantCorrectable, evaluateAppRequest, CORRECTION_CONFIRM_REASON, CorrectionImpact, reopenCorrectionsRelease,
   type Application
 } from '../internal.js'
 import { DEFAULT_EXPIRY, SignedPackage, signJsonPackage, verifySignedJsonPackage } from '../util/crypto/hmac.js'
@@ -123,8 +123,16 @@ function rowInCorrectionSet (prompt: RequirementPrompt) {
   return promptInCorrectionSet(prompt, prompt.requirementStatus, { phase: prompt.applicationPhase, workflowStageKey: prompt.applicationWorkflowStage })
 }
 
+// the part of the correction set the applicant can act on in a release
+function rowInReleaseSet (prompt: RequirementPrompt) {
+  return promptInReleaseSet(prompt, prompt.requirementStatus, { phase: prompt.applicationPhase, workflowStageKey: prompt.applicationWorkflowStage })
+}
+
+export const CONFIRM_ONLY_MESSAGE = 'This answer can only be confirmed here. If it needs to change, contact the reviewer to have your request returned to you.'
+
 function reenteredPromptKeys (before: RequirementPrompt[], after: RequirementPrompt[], savedKey: string) {
-  const reachableBefore = new Set(before.filter(p => p.visibility !== PromptVisibility.UNREACHABLE).map(p => p.key))
+  // decided nothing and the applicant had no reason to keep it current - the same abandoned path as an unreachable one
+  const reachableBefore = new Set(before.filter(p => p.visibility !== PromptVisibility.UNREACHABLE && !p.moot).map(p => p.key))
   const keys = new Set<string>()
   for (const p of after) {
     if (p.key === savedKey || reachableBefore.has(p.key)) continue
@@ -143,11 +151,12 @@ function correctionImpact (savedKey: string, before: RequirementPrompt[], previe
 
   const alreadyInSet = new Set(before.filter(rowInCorrectionSet).map(p => p.key))
   const newKeys: string[] = []
+  const needsReturnKeys: string[] = []
   for (const p of preview.prompts) {
     const requirement = requirements.get(p.requirementInternalId)
     const application = applications.get(p.applicationInternalId)
     if (!requirement || !application || p.key === savedKey || alreadyInSet.has(p.key)) continue
-    if (!p.answered && promptInCorrectionSet(p, requirement.status, application)) newKeys.push(p.key)
+    if (!p.answered && promptInCorrectionSet(p, requirement.status, application)) (correctsInPlace(p.key) ? newKeys : needsReturnKeys).push(p.key)
   }
 
   const statusBefore = new Map(before.map(p => [p.requirementInternalId, p.requirementStatus]))
@@ -161,10 +170,11 @@ function correctionImpact (savedKey: string, before: RequirementPrompt[], previe
 
   const impact: CorrectionImpact = {
     newPrompts: toPrompts(newKeys),
+    needsReturnPrompts: toPrompts(needsReturnKeys),
     confirmPrompts: toPrompts(reenteredPromptKeys(before, preview.prompts, savedKey)),
     disqualifiedPrograms: Array.from(disqualifiedPrograms.values())
   }
-  return impact.newPrompts.length || impact.confirmPrompts.length || impact.disqualifiedPrograms.length ? impact : undefined
+  return impact.newPrompts.length || impact.needsReturnPrompts.length || impact.confirmPrompts.length || impact.disqualifiedPrograms.length ? impact : undefined
 }
 
 export class PromptService extends AuthService<Prompt> {
@@ -341,7 +351,7 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
     const applications = await this.svc(ApplicationService).findByAppRequest(appRequest)
     const corrections = new Map<string, CorrectionCaused>()
     for (const row of caused) {
-      if (!corrections.has(row.key)) corrections.set(row.key, { promptKey: row.key, title: row.title, reason: row.invalidatedReason, holdsApplication: false, otherProgramsHeld: [] })
+      if (!corrections.has(row.key)) corrections.set(row.key, { promptKey: row.key, title: row.title, reason: row.invalidatedReason, holdsApplication: false, otherProgramsHeld: [], requiresReturn: !correctsInPlace(row.key) })
       if (!row.awaitingCorrection) continue
       const correction = corrections.get(row.key)!
       if (row.applicationInternalId === prompt.applicationInternalId) correction.holdsApplication = true
@@ -370,7 +380,12 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
     if (!this.isOwn(prompt) || this.isNoDisplay(prompt)) return false
     if (prompt.appRequestDbStatus !== AppRequestStatusDB.OPEN) return false
     if (prompt.appRequestDbPhase !== AppRequestPhase.SUBMITTED || !prompt.correctionsRequested) return false
-    return rowInCorrectionSet(prompt)
+    return rowInReleaseSet(prompt)
+  }
+
+  // an answer brought back by a correction that the applicant may confirm under the release but not change */
+  mayOnlyConfirm (prompt: RequirementPrompt) {
+    return this.mayCorrect(prompt) && correctionConfirmOnly(prompt)
   }
 
   mayUpdate (prompt: RequirementPrompt): boolean {
@@ -470,6 +485,10 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
       if (response.hasErrors()) return
       const processedData = prompt.definition.preProcessData ? await prompt.definition.preProcessData(data, this.ctx, appRequest, appRequestData, allConfigData, db, validateOnly, this.svc(PreviousRequestService).selector(appRequest, prompt.key)) : data
       for (const message of prompt.definition.validate?.(processedData, allConfigData[prompt.key] ?? {}, appRequestData, allConfigData, db) ?? []) response.addMessage(message.message, message.arg, message.type)
+      if (correcting && correctionConfirmOnly(prompt) && !equal(appRequestData[prompt.key], processedData)) {
+        response.addMessage(CONFIRM_ONLY_MESSAGE)
+        return
+      }
       if (dataVersion != null && appRequest.dataVersion !== dataVersion) {
         response.addMessage('Someone else is working on the same request and made changes since you loaded. Copy any unsaved work into another document and reload the page to see what has changed.')
         return
@@ -489,15 +508,17 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
         updated = true
         previousAppRequestStatus = appRequest.status
         savedData = appRequestData[prompt.key]
+        // under a release, confirming an answer unchanged is not a change so don't revalidate
+        const unchangedConfirm = correcting && equal(savedData, processedData)
         appRequestData[prompt.key] = processedData
-        const promptsToInvalidate = promptRegistry.getInvalidatedPrompts(prompt.key, appRequestData, allConfigData)
+        const promptsToInvalidate = unchangedConfirm ? [] : promptRegistry.getInvalidatedPrompts(prompt.key, appRequestData, allConfigData)
         await setRequirementPromptsInvalid(appRequest.internalId, promptsToInvalidate, prompt.key, db)
-        const promptsToRevalidate = promptRegistry.getRevalidatedPrompts(prompt.key, appRequestData, allConfigData)
+        const promptsToRevalidate = unchangedConfirm ? [] : promptRegistry.getRevalidatedPrompts(prompt.key, appRequestData, allConfigData)
         if (prompt.invalidated && overrideInvalidated) promptsToRevalidate.push(prompt.key) // used as a positive confirmation that this previously invalidated prompt requires no changes to be valid again
         await setRequirementPromptsValid(appRequest.internalId, promptsToRevalidate.concat([prompt.key]), db)
         previousAppPhases = (await updateAppRequestData(appRequest.internalId, appRequestData, dataVersion, db))!
         if (correcting) {
-          // an answer from a path the applicant had left is back in play so have them confirm it rather than let it stand unseen
+          // an answer from a path the applicant had left (unreachable, or moot behind a disqualification) is back in play so have them confirm it rather than let it stand unseen
           const promptsAfter = await getRequirementPrompts({ appRequestIds: [String(appRequest.internalId)] }, db)
           const reentered = reenteredPromptKeys(promptsBefore, promptsAfter, prompt.key)
           if (reentered.length) {

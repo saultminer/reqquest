@@ -13,7 +13,7 @@ import {
   AppRequestPhase, appRequestReturnToOffer, appRequestReturnToReview, promptRegistry,
   PaginationInfoWithTotalItems, Pagination, appRequestComplete, appRequestReturnToNonBlocking,
   countAppRequests, countAppRequestApplicants, getApplications, allApplicationsAutoCompleted, isPresubmissionIneligible, ApplicationPhase, programRegistry,
-  promptInCorrectionSet, appRequestRequestCorrections, getLastApplicantSaveSinceRelease, correctionsRequestedActivity, RequirementPromptServiceInternal, MailService,
+  promptInCorrectionSet, correctionNeedsReturn, appRequestRequestCorrections, getLastApplicantSaveSinceRelease, correctionsRequestedActivity, RequirementPromptServiceInternal, MailService,
   CORRECTION_CONFIRM_REASON, CorrectionState, type CorrectionOutstanding, type RequirementPrompt
 } from '../internal.js'
 import { applicationPhaseNotifications, appRequestCreatedNotifications, appRequestNotifications } from '../util/notifications.js'
@@ -54,6 +54,10 @@ const activityByAppReqLoader = new OneToManyLoader({
   },
   extractKey: row => row.appRequestInternalId
 })
+
+function rowNeedsReturn (p: RequirementPrompt) {
+  return correctionNeedsReturn(p, p.requirementStatus, { phase: p.applicationPhase, workflowStageKey: p.applicationWorkflowStage })
+}
 
 export class AppRequestServiceInternal extends BaseService<AppRequest> {
   async find (filter?: AppRequestFilter, paged?: Pagination, pageInfo?: PaginationInfoWithTotalItems) {
@@ -371,7 +375,9 @@ export class AppRequestService extends AuthService<AppRequest> {
     if (appRequest.phase !== AppRequestPhase.SUBMITTED) return false
     if (appRequest.correctionsRequestedAt) return false
     if (!this.mayRequestCorrectionsEver(appRequest)) return false
-    return (await this.correctionSet(appRequest)).length > 0
+    const set = await this.correctionSet(appRequest)
+    // an answer too broad to correct in place needs the request returned, showing the rest would leave its program held anyway
+    return set.length > 0 && !set.some(rowNeedsReturn)
   }
 
   mayViewCorrections (appRequest: AppRequest) {
@@ -387,7 +393,9 @@ export class AppRequestService extends AuthService<AppRequest> {
     for (const row of rows) {
       let entry = outstanding.get(row.key)
       if (!entry) {
-        const state = !row.awaitingCorrection
+        const state = rowNeedsReturn(row)
+          ? CorrectionState.NEEDS_RETURN
+          : !row.awaitingCorrection
           ? CorrectionState.UNANSWERED
           : row.invalidatedReason === CORRECTION_CONFIRM_REASON ? CorrectionState.NEEDS_CONFIRMATION : CorrectionState.NOT_CORRECTED
         entry = { promptKey: row.key, title: row.title, state, reason: row.awaitingCorrection ? row.invalidatedReason : undefined, programsHeld: [] }
@@ -702,7 +710,7 @@ export class AppRequestService extends AuthService<AppRequest> {
     response.appRequest = (await this.findById(appRequest.id))!
     try {
       const corrections = new Map<string, { title: string, reason: string }>()
-      for (const prompt of released) {
+      for (const prompt of released.filter(p => !rowNeedsReturn(p))) {
         if (!corrections.has(prompt.key)) corrections.set(prompt.key, { title: prompt.title, reason: (prompt.awaitingCorrection ? prompt.invalidatedReason : undefined) ?? 'Needs an answer.' })
       }
       await this.svc(MailService).sendmulti({ from: appConfig.emailConfig.from, userIds: [appRequest.userInternalId], templateKey: 'app_request_corrections', extra: { ...appConfig.emailConfig, corrections: Array.from(corrections.values()) } })

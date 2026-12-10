@@ -15,12 +15,14 @@
   const stateLabels = {
     NOT_CORRECTED: 'not corrected yet',
     UNANSWERED: 'follow-up question not answered yet',
-    NEEDS_CONFIRMATION: 'earlier answer not confirmed yet'
+    NEEDS_CONFIRMATION: 'earlier answer not confirmed yet',
+    NEEDS_RETURN: 'needs the request returned to the applicant'
   }
 
   $: outstanding = basicRequestData.correctionsOutstanding
   $: released = basicRequestData.correctionsRequestedAt != null
   $: lastSave = basicRequestData.correctionsLastApplicantSaveAt
+  $: needsReturn = outstanding.filter(item => item.state === 'NEEDS_RETURN')
   $: unsent = !released && outstanding.length > 0 && basicRequestData.applicableActions.requestCorrections
 </script>
 
@@ -37,6 +39,15 @@
         </div>
       {/each}
       <div>These programs cannot finish review until the applicant responds. You can keep reviewing everything else.</div>
+    </div>
+  </InlineNotification>
+{:else if needsReturn.length}
+  <InlineNotification class="corrections-outstanding" kind="warning" lowContrast hideCloseButton title="Return to applicant required">
+    <div class="corrections-outstanding-detail">
+      {#each needsReturn as item (item.promptKey)}
+        <div class="corrections-outstanding-item">{item.title}. Holding: {item.programsHeld.join(', ')}.</div>
+      {/each}
+      <div>{needsReturn.length === 1 ? 'This answer is' : 'These answers are'} used by more than one requirement, so {needsReturn.length === 1 ? 'it' : 'they'} cannot be sent as a targeted correction. Choose "Return to applicant" under actions to have the applicant change {needsReturn.length === 1 ? 'it' : 'them'}.</div>
     </div>
   </InlineNotification>
 {:else if unsent}

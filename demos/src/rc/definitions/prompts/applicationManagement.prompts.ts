@@ -1,5 +1,5 @@
 import { MutationMessage, PromptDefinition, InvalidatedResponse } from '@reqquest/api'
-import { AssessMaintainSysDocumentationData, AssessMaintainSysDocumentationSchema, AssessSupportCommunicationData, AssessSupportCommunicationSchema, AssessTechincalTroubleshootingData, AssessTechincalTroubleshootingSchema, MaintainSysDocumentationData, MaintainSysDocumentationSchema, SupportCommunicationData, SupportCommunicationSchema, TechincalTroubleshootingData, TechincalTroubleshootingSchema, TechnicalTroubleshootingHelpData, TechnicalTroubleshootingHelpSchema } from '../models/index.js'
+import { AssessIncidentResponseData, AssessIncidentResponseSchema, IncidentResponseData, IncidentResponseSchema, IncidentToolsData, IncidentToolsSchema, OnCallRotationData, OnCallRotationSchema, AssessMaintainSysDocumentationData, AssessMaintainSysDocumentationSchema, AssessSupportCommunicationData, AssessSupportCommunicationSchema, AssessTechincalTroubleshootingData, AssessTechincalTroubleshootingSchema, MaintainSysDocumentationData, MaintainSysDocumentationSchema, SupportCommunicationData, SupportCommunicationSchema, TechincalTroubleshootingData, TechincalTroubleshootingSchema, TechnicalTroubleshootingHelpData, TechnicalTroubleshootingHelpSchema } from '../models/index.js'
 import { MutationMessageType } from '@txstate-mws/graphql-server'
 import { fileHandler } from 'fastify-txstate'
 import { OptOutData, OptOutSchema } from '../models/optOut.models.js'
@@ -152,4 +152,76 @@ export const assess_maintain_sys_documentation_prompt: PromptDefinition<AssessMa
 
     return messages
   }
+}
+
+/**
+ * Incident response is the corrections lab for answers that more than one applicant requirement reads.
+ * `incident_tools_prompt` is shown under incident_response_req and also read, without being shown, by
+ * on_call_rotation_req, so it cannot be corrected while the request stays in review:
+ *   - a reviewer who sends it back is told the request has to be returned to the applicant;
+ *   - a correction of `incident_response_prompt` (read by incident_response_req alone, so a normal targeted
+ *     correction) that brings back an earlier tools answer lets the applicant confirm it but not change it;
+ *   - the same correction revealing a tools question never answered leaves it for the applicant to answer after a return.
+ */
+export const incident_response_prompt: PromptDefinition<IncidentResponseData> = {
+  key: 'incident_response_prompt',
+  title: 'Incident Response',
+  description: 'On-call incident response experience',
+  schema: IncidentResponseSchema,
+  validate: (data, config) => {
+    const messages: MutationMessage[] = []
+    if (data.handledIncidents == null) messages.push({ type: MutationMessageType.error, message: 'This field is required', arg: 'handledIncidents' })
+    if (data.handledIncidents && !data.describeIncident) messages.push({ type: MutationMessageType.error, message: 'Please describe an incident you helped resolve', arg: 'describeIncident' })
+    return messages
+  },
+  invalidUponChange: [{ promptKey: 'assess_incident_response_prompt' }]
+}
+
+export const incident_tools_prompt: PromptDefinition<IncidentToolsData> = {
+  key: 'incident_tools_prompt',
+  title: 'Incident Tools',
+  description: 'Incident and monitoring tools used',
+  schema: IncidentToolsSchema,
+  validate: (data, config) => {
+    const messages: MutationMessage[] = []
+    if (!data.tools) messages.push({ type: MutationMessageType.error, message: 'This field is required', arg: 'tools' })
+    return messages
+  },
+  invalidUponChange: [{ promptKey: 'assess_incident_response_prompt' }]
+}
+
+export const on_call_rotation_prompt: PromptDefinition<OnCallRotationData> = {
+  key: 'on_call_rotation_prompt',
+  title: 'On-Call Rotation',
+  description: 'Interest in the on-call rotation',
+  schema: OnCallRotationSchema,
+  validate: (data, config) => {
+    const messages: MutationMessage[] = []
+    if (data.joinRotation == null) messages.push({ type: MutationMessageType.error, message: 'This field is required', arg: 'joinRotation' })
+    return messages
+  }
+}
+
+export const assess_incident_response_prompt: PromptDefinition<AssessIncidentResponseData> = {
+  key: 'assess_incident_response_prompt',
+  title: 'Assess Incident Response',
+  description: 'Assess Incident Response',
+  schema: AssessIncidentResponseSchema,
+  validate: (data, config) => {
+    const messages: MutationMessage[] = []
+    if (data.incidentsCredible == null) messages.push({ type: MutationMessageType.error, message: 'This field is required', arg: 'incidentsCredible' })
+    return messages
+  },
+  invalidUponChange: (data: any) => {
+    const invalidatedResponse: InvalidatedResponse[] = []
+    // read by incident_response_req alone: this goes back as a targeted correction
+    if (data?.incidentsCredible === false) invalidatedResponse.push({ promptKey: 'incident_response_prompt', reason: 'Our records show on-call incident work. Please review your answer.' })
+    // also read by on_call_rotation_req: the reviewer is told to return the request instead
+    if (data?.toolsVerified === false) invalidatedResponse.push({ promptKey: 'incident_tools_prompt', reason: 'We could not verify the tools you listed. Please review your answer.' })
+    return invalidatedResponse
+  },
+  validUponChange: (data: any) => [
+    ...(data?.incidentsCredible === true ? ['incident_response_prompt'] as const : []),
+    ...(data?.toolsVerified === true ? ['incident_tools_prompt'] as const : [])
+  ]
 }

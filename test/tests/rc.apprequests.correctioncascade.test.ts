@@ -25,6 +25,8 @@ const baseAnswers: [string, Map<string, any>][] = [
   ['future_communication_opt_in_prompt', new Map([['pass', { optIn: true }]])],
   ['help_desk_weekend_availability_prompt', new Map([['pass', { weekendAvailable: true }]])],
   ['support_communication_prompt', new Map([['pass', { describeSupportCommunication: 'Walked a user through a password reset by phone.' }]])],
+  ['incident_response_prompt', new Map([['pass', { handledIncidents: false }]])],
+  ['on_call_rotation_prompt', new Map([['pass', { joinRotation: false }]])],
   ['maintain_sys_documentation_prompt', new Map([['pass', { maintainSysDocumentation: false }]])],
   // no multipart parts are sent, so preProcessData stores the upload info as-is
   ['reccomendation_letter_prompt', new Map([['pass', { reccomendationLetter: { _type: 'UploadInfo', multipartIndex: 0, name: 'letter.pdf', mime: 'application/pdf', size: 1024 } }]])]
@@ -86,7 +88,7 @@ test.describe.serial('A targeted correction can reveal or bring back a follow-up
     expect(state.correctionsOutstanding.map(c => [c.promptKey, c.state])).toEqual([['technical_troubleshooting_prompt', 'NOT_CORRECTED']])
     expect(state.correctionsOutstanding[0].reason).toEqual(troubleshootingReason)
     // the reviewer screen names the applicant answer the assessment sent back
-    expect(row(state, 'assess_technical_troubleshooting_prompt').correctionsCaused).toContainEqual({ promptKey: 'technical_troubleshooting_prompt', reason: troubleshootingReason })
+    expect(row(state, 'assess_technical_troubleshooting_prompt').correctionsCaused).toContainEqual({ promptKey: 'technical_troubleshooting_prompt', reason: troubleshootingReason, requiresReturn: false })
 
     const applicant = await correctionsState(applicantRequest.graphql, neverAnswered)
     expect([...new Set(applicant.prompts.filter(p => p.actions.update).map(p => p.key))]).toEqual(['technical_troubleshooting_prompt'])
@@ -148,7 +150,7 @@ test.describe.serial('A targeted correction can reveal or bring back a follow-up
     // the assessment the corrected answers invalidated is the reviewer's to redo: it is not reported as a correction from the applicant
     expect(row(state, 'technical_troubleshooting_prompt').correctionsCaused).toEqual([])
     expect(row(state, 'technical_troubleshooting_help_prompt').correctionsCaused).toEqual([])
-    expect(state.applicableActions.requestCorrections).toEqual(false)
+    expect(state.actions.requestCorrections).toEqual(false)
   })
 
   test('Reviewer - an assessment invalidated by the applicant\'s correction is not shown as a correction from the applicant', async ({ reviewerPage }) => {

@@ -197,6 +197,9 @@ export class CorrectionCaused {
 
   @Field(type => [String], { description: 'Titles of the other applications on the request that the invalidated answer keeps from advancing.' })
   otherProgramsHeld!: string[]
+
+  @Field({ description: 'True when the invalidated answer is read by more than one applicant requirement, so it cannot be sent as a targeted correction: the request has to be returned to the applicant for it to change.' })
+  requiresReturn!: boolean
 }
 
 @InputType()

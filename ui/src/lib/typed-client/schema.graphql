@@ -1415,6 +1415,11 @@ type CorrectionCaused {
   """The reason given for the invalidation."""
   reason: String
 
+  """
+  True when the invalidated answer is read by more than one applicant requirement, so it cannot be sent as a targeted correction: the request has to be returned to the applicant for it to change.
+  """
+  requiresReturn: Boolean!
+
   """The title of the prompt that was invalidated."""
   title: String!
 }
@@ -1432,6 +1437,11 @@ type CorrectionImpact {
   Programs that one of the applicant's own requirements would disqualify.
   """
   disqualifiedPrograms: [CorrectionImpactProgram!]!
+
+  """
+  Questions that would become required but are read by more than one applicant requirement, so they cannot be answered while corrections are released; the reviewer will have to return the request to the applicant.
+  """
+  needsReturnPrompts: [CorrectionImpactPrompt!]!
 
   """Questions the applicant has not answered that would become required."""
   newPrompts: [CorrectionImpactPrompt!]!
@@ -1476,6 +1486,11 @@ enum CorrectionState {
   A correction brought this question back with an earlier answer on file, which the applicant has to confirm or change.
   """
   NEEDS_CONFIRMATION
+
+  """
+  The answer is read by more than one applicant requirement, so it cannot be corrected while the request stays in review. The request has to be returned to the applicant.
+  """
+  NEEDS_RETURN
 
   """The answer was invalidated and the applicant has not corrected it yet."""
   NOT_CORRECTED
@@ -2403,6 +2418,10 @@ type RequirementPrompt {
 }
 
 type RequirementPromptActions {
+  """
+  True when the applicant, under released corrections, may re-save this answer unchanged to confirm it but not change it: a correction brought it back and other applicant requirements also read it.
+  """
+  confirmOnly: Boolean!
   update: Boolean!
 }
 

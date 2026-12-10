@@ -1,5 +1,5 @@
 import { RequirementDefinition, RequirementStatus, RequirementType } from '@reqquest/api'
-import { AssessMaintainSysDocumentationData, AssessSupportCommunicationData, AssessTechincalTroubleshootingData, MaintainSysDocumentationData, OptOutData, SupportCommunicationData, TechincalTroubleshootingData } from '../models'
+import { AssessIncidentResponseData, IncidentResponseData, IncidentToolsData, OnCallRotationData, AssessMaintainSysDocumentationData, AssessSupportCommunicationData, AssessTechincalTroubleshootingData, MaintainSysDocumentationData, OptOutData, SupportCommunicationData, TechincalTroubleshootingData } from '../models'
 
 export const application_management_opt_out_req: RequirementDefinition = {
   type: RequirementType.QUALIFICATION,
@@ -100,6 +100,58 @@ export const assess_maintain_sys_documentation_req: RequirementDefinition = {
   resolve: (data, config) => {
     const niceData = data['assess_maintain_sys_documentation_prompt'] as AssessMaintainSysDocumentationData
     if (niceData?.clarity == null) return { status: RequirementStatus.PENDING }
+    return { status: RequirementStatus.MET }
+  }
+}
+
+// incident response corrections lab - see the comment on incident_response_prompt
+export const incident_response_req: RequirementDefinition = {
+  type: RequirementType.QUALIFICATION,
+  key: 'incident_response_req',
+  title: 'Incident Response',
+  navTitle: 'Incident Response',
+  description: 'Incident Response',
+  promptKeys: ['incident_response_prompt', 'incident_tools_prompt'],
+  resolve: (data, config) => {
+    const response = data['incident_response_prompt'] as IncidentResponseData | undefined
+    if (response?.handledIncidents == null) return { status: RequirementStatus.PENDING }
+    // no incidents: settled here, so the tools question is never reached
+    if (!response.handledIncidents) return { status: RequirementStatus.MET }
+    const tools = data['incident_tools_prompt'] as IncidentToolsData | undefined
+    if (!tools?.tools) return { status: RequirementStatus.PENDING }
+    return { status: RequirementStatus.MET }
+  }
+}
+
+export const on_call_rotation_req: RequirementDefinition = {
+  type: RequirementType.QUALIFICATION,
+  key: 'on_call_rotation_req',
+  title: 'On-Call Rotation',
+  navTitle: 'On-Call Rotation',
+  description: 'On-Call Rotation',
+  promptKeys: ['on_call_rotation_prompt'],
+  // reads the tools answer without showing it, and without waiting on it: this second reader is what makes that answer
+  // too broad to correct while the request stays in review
+  promptKeysNoDisplay: [{ key: 'incident_tools_prompt', gate: false }],
+  resolve: (data, config) => {
+    const rotation = data['on_call_rotation_prompt'] as OnCallRotationData | undefined
+    if (rotation?.joinRotation == null) return { status: RequirementStatus.PENDING }
+    const tools = data['incident_tools_prompt'] as IncidentToolsData | undefined
+    if (rotation.joinRotation && !tools?.tools) return { status: RequirementStatus.WARNING, reason: 'No incident tooling listed for an on-call volunteer' }
+    return { status: RequirementStatus.MET }
+  }
+}
+
+export const assess_incident_response_req: RequirementDefinition = {
+  type: RequirementType.APPROVAL,
+  key: 'assess_incident_response_req',
+  title: 'Assess Incident Response',
+  navTitle: 'Assess Incident Response',
+  description: 'Assess Incident Response',
+  promptKeys: ['assess_incident_response_prompt'],
+  resolve: (data, config) => {
+    const assessment = data['assess_incident_response_prompt'] as AssessIncidentResponseData | undefined
+    if (assessment?.incidentsCredible == null) return { status: RequirementStatus.PENDING }
     return { status: RequirementStatus.MET }
   }
 }

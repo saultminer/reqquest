@@ -1264,6 +1264,9 @@ export default {
             "reason": [
                 101
             ],
+            "requiresReturn": [
+                48
+            ],
             "title": [
                 101
             ],
@@ -1277,6 +1280,9 @@ export default {
             ],
             "disqualifiedPrograms": [
                 56
+            ],
+            "needsReturnPrompts": [
+                57
             ],
             "newPrompts": [
                 57
@@ -2583,6 +2589,9 @@ export default {
             ]
         },
         "RequirementPromptActions": {
+            "confirmOnly": [
+                48
+            ],
             "update": [
                 48
             ],

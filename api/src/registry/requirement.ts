@@ -316,6 +316,7 @@ class RequirementRegistry {
       ungatedPromptKeySet: new Set(noDisplayEntries.filter(entry => !entry.gate).map(entry => entry.key))
     }
     this.requirements[key] = definitionProcessed
+    this.applicantReadersCache = undefined
     this.requirementsList.push(definitionProcessed)
     if (applicantRequirementTypes.has(definition.type)) {
       // deliberately not allPromptKeys: a no-display prompt is never shown to the applicant, so it
@@ -331,6 +332,23 @@ class RequirementRegistry {
 
   get (key: string) {
     return this.requirements[key]
+  }
+
+  protected applicantReadersCache?: Map<string, Set<string>>
+  // the applicant-side requirements (PREQUAL, QUALIFICATION, POSTQUAL) that read a prompt in any mode - displayed,   any-order or no-display.
+  applicantReaders (promptKey: string): Set<string> {
+    if (!this.applicantReadersCache) {
+      const readers = new Map<string, Set<string>>()
+      for (const requirement of this.requirementsList) {
+        if (requirement.type !== RequirementType.PREQUAL && requirement.type !== RequirementType.QUALIFICATION && requirement.type !== RequirementType.POSTQUAL) continue
+        for (const key of requirement.allPromptKeys) {
+          if (!readers.has(key)) readers.set(key, new Set())
+          readers.get(key)!.add(requirement.key)
+        }
+      }
+      this.applicantReadersCache = readers
+    }
+    return this.applicantReadersCache.get(promptKey) ?? new Set()
   }
 
   list () {

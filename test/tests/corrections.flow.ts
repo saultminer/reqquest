@@ -5,8 +5,8 @@ import type { Graphql } from './complex.flow.js'
  * Helpers for the targeted-corrections specs: a reviewer releases invalidated answers to the applicant
  * while the request stays SUBMITTED, and the applicant may then save only what is in the correction set.
  */
-export type CorrectionPrompt = { id: number, key: string, answered: boolean, invalidated: boolean, invalidatedReason: string | null, awaitingCorrection: boolean, correctionsCaused: { promptKey: string, reason: string | null }[], actions: { update: boolean } }
-export type CorrectionOutstanding = { promptKey: string, title: string, state: 'NOT_CORRECTED' | 'UNANSWERED' | 'NEEDS_CONFIRMATION', reason: string | null, programsHeld: string[] }
+export type CorrectionPrompt = { id: number, key: string, answered: boolean, invalidated: boolean, invalidatedReason: string | null, invalidatedByPromptKey: string | null, awaitingCorrection: boolean, correctionsCaused: { promptKey: string, reason: string | null, requiresReturn: boolean }[], actions: { update: boolean, confirmOnly: boolean } }
+export type CorrectionOutstanding = { promptKey: string, title: string, state: 'NOT_CORRECTED' | 'UNANSWERED' | 'NEEDS_CONFIRMATION' | 'NEEDS_RETURN', reason: string | null, programsHeld: string[] }
 export type CorrectionsState = {
   phase: string
   correctionsRequestedAt: string | null
@@ -15,7 +15,7 @@ export type CorrectionsState = {
   applicableActions: { requestCorrections: boolean }
   prompts: CorrectionPrompt[]
 }
-export type CorrectionImpact = { newPrompts: { promptKey: string }[], confirmPrompts: { promptKey: string }[], disqualifiedPrograms: { programKey: string, title: string }[] } | null
+export type CorrectionImpact = { newPrompts: { promptKey: string }[], needsReturnPrompts: { promptKey: string }[], confirmPrompts: { promptKey: string }[], disqualifiedPrograms: { programKey: string, title: string }[] } | null
 
 export const CONFIRM_REASON_START = 'Your correction made this question relevant again.'
 
@@ -27,7 +27,7 @@ export async function correctionsState (graphql: Graphql, appRequestId: number):
         correctionsOutstanding { promptKey title state reason programsHeld }
         actions { requestCorrections viewCorrectionsUI viewApplyUI }
         applicableActions { requestCorrections }
-        applications { requirements { prompts { id key answered invalidated invalidatedReason awaitingCorrection correctionsCaused { promptKey reason } actions { update } } } }
+        applications { requirements { prompts { id key answered invalidated invalidatedReason invalidatedByPromptKey awaitingCorrection correctionsCaused { promptKey reason requiresReturn } actions { update confirmOnly } } } }
       }
     }
   `, { ids: [appRequestId] })
@@ -53,7 +53,7 @@ const savePromptMutation = `
   mutation ($promptId: ID!, $data: JsonData!, $validateOnly: Boolean, $overrideInvalidated: Boolean) {
     updatePrompt(promptId: $promptId, data: $data, validateOnly: $validateOnly, overrideInvalidated: $overrideInvalidated) {
       success messages { message arg }
-      correctionImpact { newPrompts { promptKey } confirmPrompts { promptKey } disqualifiedPrograms { programKey title } }
+      correctionImpact { newPrompts { promptKey } needsReturnPrompts { promptKey } confirmPrompts { promptKey } disqualifiedPrograms { programKey title } }
     }
   }
 `
@@ -62,6 +62,15 @@ export async function savePrompt (graphql: Graphql, appRequestId: number, key: s
   const response = await graphql<any>(savePromptMutation, { promptId: prompt.id, data, validateOnly: false, overrideInvalidated: opts.overrideInvalidated ?? false })
   expect(response.errors, `${key}: ${JSON.stringify(response.errors)}`).toBeUndefined()
   expect(response.updatePrompt.success, `${key}: ${JSON.stringify(response.updatePrompt.messages)}`).toEqual(true)
+}
+
+/** a save the API accepts as a request but turns down with a message, rather than an authorization error */
+export async function saveRejected (graphql: Graphql, appRequestId: number, key: string, data: any) {
+  const prompt = row(await correctionsState(graphql, appRequestId), key)
+  const response = await graphql<any>(savePromptMutation, { promptId: prompt.id, data, validateOnly: false })
+  expect(response.errors, `${key}: ${JSON.stringify(response.errors)}`).toBeUndefined()
+  expect(response.updatePrompt.success, `saving ${key} should have been turned down`).toEqual(false)
+  return response.updatePrompt.messages.map((m: { message: string }) => m.message) as string[]
 }
 
 export async function saveRefused (graphql: Graphql, appRequestId: number, key: string, data: any) {

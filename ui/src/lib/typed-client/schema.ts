@@ -608,6 +608,8 @@ export interface CorrectionCaused {
     promptKey: Scalars['String']
     /** The reason given for the invalidation. */
     reason: (Scalars['String'] | null)
+    /** True when the invalidated answer is read by more than one applicant requirement, so it cannot be sent as a targeted correction: the request has to be returned to the applicant for it to change. */
+    requiresReturn: Scalars['Boolean']
     /** The title of the prompt that was invalidated. */
     title: Scalars['String']
     __typename: 'CorrectionCaused'
@@ -620,6 +622,8 @@ export interface CorrectionImpact {
     confirmPrompts: CorrectionImpactPrompt[]
     /** Programs that one of the applicant's own requirements would disqualify. */
     disqualifiedPrograms: CorrectionImpactProgram[]
+    /** Questions that would become required but are read by more than one applicant requirement, so they cannot be answered while corrections are released; the reviewer will have to return the request to the applicant. */
+    needsReturnPrompts: CorrectionImpactPrompt[]
     /** Questions the applicant has not answered that would become required. */
     newPrompts: CorrectionImpactPrompt[]
     __typename: 'CorrectionImpact'
@@ -658,7 +662,7 @@ export interface CorrectionOutstanding {
 
 
 /** Why a prompt is still waiting on the applicant after corrections were released. */
-export type CorrectionState = 'NEEDS_CONFIRMATION' | 'NOT_CORRECTED' | 'UNANSWERED'
+export type CorrectionState = 'NEEDS_CONFIRMATION' | 'NEEDS_RETURN' | 'NOT_CORRECTED' | 'UNANSWERED'
 
 
 /** This represents an index as registered by one of the project's prompt definitions. */
@@ -1063,6 +1067,8 @@ export interface RequirementPrompt {
 }
 
 export interface RequirementPromptActions {
+    /** True when the applicant, under released corrections, may re-save this answer unchanged to confirm it but not change it: a correction brought it back and other applicant requirements also read it. */
+    confirmOnly: Scalars['Boolean']
     update: Scalars['Boolean']
     __typename: 'RequirementPromptActions'
 }
@@ -1873,6 +1879,8 @@ export interface CorrectionCausedGenqlSelection{
     promptKey?: boolean | number
     /** The reason given for the invalidation. */
     reason?: boolean | number
+    /** True when the invalidated answer is read by more than one applicant requirement, so it cannot be sent as a targeted correction: the request has to be returned to the applicant for it to change. */
+    requiresReturn?: boolean | number
     /** The title of the prompt that was invalidated. */
     title?: boolean | number
     __typename?: boolean | number
@@ -1886,6 +1894,8 @@ export interface CorrectionImpactGenqlSelection{
     confirmPrompts?: CorrectionImpactPromptGenqlSelection
     /** Programs that one of the applicant's own requirements would disqualify. */
     disqualifiedPrograms?: CorrectionImpactProgramGenqlSelection
+    /** Questions that would become required but are read by more than one applicant requirement, so they cannot be answered while corrections are released; the reviewer will have to return the request to the applicant. */
+    needsReturnPrompts?: CorrectionImpactPromptGenqlSelection
     /** Questions the applicant has not answered that would become required. */
     newPrompts?: CorrectionImpactPromptGenqlSelection
     __typename?: boolean | number
@@ -2430,6 +2440,8 @@ export interface RequirementPromptGenqlSelection{
 }
 
 export interface RequirementPromptActionsGenqlSelection{
+    /** True when the applicant, under released corrections, may re-save this answer unchanged to confirm it but not change it: a correction brought it back and other applicant requirements also read it. */
+    confirmOnly?: boolean | number
     update?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
@@ -3093,6 +3105,7 @@ export const enumApplicationStatus = {
 
 export const enumCorrectionState = {
    NEEDS_CONFIRMATION: 'NEEDS_CONFIRMATION' as const,
+   NEEDS_RETURN: 'NEEDS_RETURN' as const,
    NOT_CORRECTED: 'NOT_CORRECTED' as const,
    UNANSWERED: 'UNANSWERED' as const
 }

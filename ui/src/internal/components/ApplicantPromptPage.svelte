@@ -58,6 +58,7 @@
     const lines: string[] = []
     for (const program of correctionImpact.disqualifiedPrograms) lines.push(`You will no longer qualify for ${program.title}${program.reason ? `: ${program.reason}` : '.'}`)
     if (correctionImpact.newPrompts.length) lines.push(`You will need to answer: ${correctionImpact.newPrompts.map(p => p.title).join(', ')}.`)
+    if (correctionImpact.needsReturnPrompts.length) lines.push(`${correctionImpact.needsReturnPrompts.map(p => p.title).join(', ')} cannot be answered while your request is in review; the reviewer will need to return your request to you.`)
     if (correctionImpact.confirmPrompts.length) lines.push(`You will be asked to confirm your earlier answer to: ${correctionImpact.confirmPrompts.map(p => p.title).join(', ')}.`)
     return await confirmationStore.confirm(`${lines.join(' ')} Once saved, this answer cannot be changed again unless the reviewer asks. Save this change?`, {
       title: 'This change affects more than this question',
@@ -132,6 +133,11 @@
       {/if}
     </div>
   {:else}
+  {#if correcting && prompt.actions.confirmOnly}
+    <div class="max-w-screen-md mx-auto px-6 pt-6">
+      <InlineNotification kind="info" lowContrast hideCloseButton title="Confirm this answer" subtitle="Your correction made this question relevant again. You can confirm the answer you gave earlier, but it cannot be changed while your request is in review. If it needs to change, contact the reviewer to have your request returned to you." />
+    </div>
+  {/if}
   <Form class={def.applicantPromptPage?.formClass ?? uiRegistry.config.applicantPromptPage?.formClass} bind:store hideFallbackMessage unsavedWarning submit={onSubmit} validate={onValidate} preloadAsDraft={!prompt.hasSavedData} preload={prompt.preloadData} on:saved={onSaved} let:data>
     <svelte:component this={def.formComponent} {data} appRequestId={appRequestForExport.id} appRequestData={appRequestForExport.data} prestageData={{latest: prompt.prestageData, current: appRequestForExport.data[prompt.key]?.__prestage}} fetched={prompt.fetchedData} configData={prompt.configurationData} gatheredConfigData={prompt.gatheredConfigData}  invalidated={prompt.invalidated} invalidatedReason={prompt.invalidatedReason} statusReasons={currentStatusReasons} />
     {#if statusFeedback.length}

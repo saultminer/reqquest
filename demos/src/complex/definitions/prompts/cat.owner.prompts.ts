@@ -1,4 +1,4 @@
-import { type PromptDefinition } from '@reqquest/api'
+import { type InvalidatedResponse, type PromptDefinition } from '@reqquest/api'
 import { type MutationMessage, MutationMessageType } from '@txstate-mws/graphql-server'
 import { AcceptCatPromptSchema, AdoptACatList, ConfirmCatMicrochipServicePromptData, ConfirmCatMicrochipServicePromptSchema, CurrentCatOwnerPromptSchema, OwnerCatAllergyPromptSchema, OwnerCatMicrochipServicePrompt, PreviousCatOwnerPromptSchema, ReviewApplicantCatInfoPromptSchema } from '../models/cat.owner.models.js'
 import { getRandomUniqueElements } from '../util.js'
@@ -87,7 +87,20 @@ export const review_applicant_cat_info_prompt: PromptDefinition = {
       if (data.microchipAgree == null) messages.push({ type: MutationMessageType.error, message: 'Agreement designation required', arg: 'microchipAgree' })
     }
     return messages
-  }
+  },
+  // previous_catowner_prompt is read only by previous_catowner_qual_req, so it can go back as a targeted correction.
+  // current_catowner_prompt is read by two applicant requirements (current cat owner, living space), so it is the
+  // complex demo's correction that is too broad to send that way: the reviewer is told to return the request
+  invalidUponChange: (data: any) => {
+    const invalidatedResponse: InvalidatedResponse[] = []
+    if (data?.previousCatAcceptable === false) invalidatedResponse.push({ promptKey: 'previous_catowner_prompt', reason: 'Our records show you have owned a cat before. Please review your answer.' })
+    if (data?.currentCatAcceptable === false) invalidatedResponse.push({ promptKey: 'current_catowner_prompt', reason: 'The cats you listed do not match our records. Please review and update.' })
+    return invalidatedResponse
+  },
+  validUponChange: (data: any) => [
+    ...(data?.previousCatAcceptable === true ? ['previous_catowner_prompt'] as const : []),
+    ...(data?.currentCatAcceptable === true ? ['current_catowner_prompt'] as const : [])
+  ]
 }
 
 export const accept_cat_prompt: PromptDefinition = {

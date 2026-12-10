@@ -13,7 +13,9 @@ export const previous_catowner_qual_req: RequirementDefinition = {
     const catOwnerPromptData = data.previous_catowner_prompt as PreviousCatOwnerPromptData
     if (catOwnerPromptData?.owned != null) {
       if (catOwnerPromptData.owned === false) {
-        return { status: RequirementStatus.WARNING, reason: 'Previous cat ownership is usually required.  Exceptions on a case by case basis.' }
+        // disqualifying on purpose: it rules out cat and foster before submission while dog stays eligible, which is what
+        // lets a reviewer's correction of this answer bring the moot cat answers behind it back (see correctionreturn spec)
+        return { status: RequirementStatus.DISQUALIFYING, reason: 'Previous cat ownership is required.' }
       } else {
         return { status: RequirementStatus.MET }
       }

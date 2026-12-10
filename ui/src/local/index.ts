@@ -138,6 +138,10 @@ import CommunicationDisplay from './rc/CommunicationDisplay.svelte'
 import TechnicalTroubleshooting from './rc/TechnicalTroubleshooting.svelte'
 import TechnicalTroubleshootingHelp from './rc/TechnicalTroubleshootingHelp.svelte'
 import AssessTechnicalTroubleshooting from './rc/AssessTechnicalTroubleshooting.svelte'
+import IncidentResponse from './rc/IncidentResponse.svelte'
+import IncidentTools from './rc/IncidentTools.svelte'
+import OnCallRotation from './rc/OnCallRotation.svelte'
+import AssessIncidentResponse from './rc/AssessIncidentResponse.svelte'
 import SupportCommunication from './rc/SupportCommunication.svelte'
 import AssessSupportCommunication from './rc/AssessSupportCommunication.svelte'
 import MaintainSysDocumentation from './rc/MaintainSysDocumentation.svelte'
@@ -162,6 +166,10 @@ import AssessOrganizationDisplay from './rc/AssessOrganizationDisplay.svelte'
 import TechnicalTroubleshootingDisplay from './rc/TechnicalTroubleshootingDisplay.svelte'
 import TechnicalTroubleshootingHelpDisplay from './rc/TechnicalTroubleshootingHelpDisplay.svelte'
 import AssessTechnicalTroubleshootingDisplay from './rc/AssessTechnicalTroubleshootingDisplay.svelte'
+import IncidentResponseDisplay from './rc/IncidentResponseDisplay.svelte'
+import IncidentToolsDisplay from './rc/IncidentToolsDisplay.svelte'
+import OnCallRotationDisplay from './rc/OnCallRotationDisplay.svelte'
+import AssessIncidentResponseDisplay from './rc/AssessIncidentResponseDisplay.svelte'
 import SupportCommunicationDisplay from './rc/SupportCommunicationDisplay.svelte'
 import AssessSupportCommunicationDisplay from './rc/AssessSupportCommunicationDisplay.svelte'
 import MaintainSysDocumentationDisplay from './rc/MaintainSysDocumentationDisplay.svelte'
@@ -540,6 +548,10 @@ function configureDemoInstanceParams (): AnyUIConfig {
         technical_troubleshooting_prompt: { formComponent: TechnicalTroubleshooting, displayComponent: TechnicalTroubleshootingDisplay },
         technical_troubleshooting_help_prompt: { formComponent: TechnicalTroubleshootingHelp, displayComponent: TechnicalTroubleshootingHelpDisplay },
         assess_technical_troubleshooting_prompt: { formComponent: AssessTechnicalTroubleshooting, displayComponent: AssessTechnicalTroubleshootingDisplay, formMode: 'full', loader: { skeletonComponent: GeneralTextSkeleton } },
+        incident_response_prompt: { formComponent: IncidentResponse, displayComponent: IncidentResponseDisplay },
+        incident_tools_prompt: { formComponent: IncidentTools, displayComponent: IncidentToolsDisplay },
+        on_call_rotation_prompt: { formComponent: OnCallRotation, displayComponent: OnCallRotationDisplay },
+        assess_incident_response_prompt: { formComponent: AssessIncidentResponse, displayComponent: AssessIncidentResponseDisplay },
         support_communication_prompt: { formComponent: SupportCommunication, displayComponent: SupportCommunicationDisplay },
         assess_support_communication_prompt: { formComponent: AssessSupportCommunication, displayComponent: AssessSupportCommunicationDisplay },
         maintain_sys_documentation_prompt: { formComponent: MaintainSysDocumentation, displayComponent: MaintainSysDocumentationDisplay },

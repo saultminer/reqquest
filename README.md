@@ -656,7 +656,7 @@ requirements, so a corrected answer to prompt P can reach another applicant prom
 |---|---|---|---|
 | 1 | A requirement with P now resolves earlier | Q becomes unreachable; its answer is kept | None |
 | 2 | That requirement is pending again and reaches a Q never answered | Q joins the correction set | Answer Q |
-| 3 | Same, but Q holds an answer from a path the applicant left before submitting | Q is invalidated with a request to confirm it | Confirm or change Q |
+| 3 | Same, but Q holds an answer from a path the applicant left before submitting (Q was unreachable, or moot because an earlier requirement had disqualified its program) | Q is invalidated with a request to confirm it | Confirm or change Q |
 | 4 | Q's `validate` reads P and Q's answer no longer passes | Q is unanswered and joins the set | Answer Q again |
 | 5 | P's own `invalidUponChange` names Q | Q is invalidated and joins the set | Correct Q |
 | 6 | A requirement that reads both P and Q now resolves differently | Nothing: Q stays read-only | None possible |
@@ -670,6 +670,27 @@ answer that comes back into play is put in front of them instead of being used u
 the corrections screen runs the change as a dry run (`updatePrompt` with `validateOnly` returns
 `correctionImpact`) and asks the applicant to confirm when it would add questions, ask for a
 confirmation, or make a program ineligible.
+
+#### Answers read by more than one applicant requirement
+A targeted correction is only allowed for an answer that a single applicant-side requirement (PREQUAL,
+QUALIFICATION, POSTQUAL) reads, in any mode, including `promptKeysNoDisplay`. Changing such an answer
+re-resolves that one requirement, and through the statuses later requirements read, only what comes after it.
+An answer that other applicant requirements also read could reach back up the flow, or reopen most of the
+application, so:
+
+- **The reviewer sends one back.** It cannot be released: "Request corrections" is not offered, the reviewer
+  screen says the request must be returned (`CorrectionState.NEEDS_RETURN`, `CorrectionCaused.requiresReturn`),
+  and Return to applicant is the way to have it changed.
+- **A correction brings one back with an earlier answer** (row 3). The applicant may confirm it unchanged but not
+  change it (`RequirementPrompt.actions.confirmOnly`).
+- **A correction reveals one never answered.** It cannot be answered under the release, and it is reported as
+  needing a return. The applicant is warned in the preview (`CorrectionImpact.needsReturnPrompts`).
+
+Reviewer and acceptance requirements that read the answer do not count; they cannot open applicant
+questions during review. The RC demo's incident response questions in Application Management & Support show
+all three cases: its reviewer assessment can send back the incident answer (a targeted correction) or the tools
+answer (needs a return). Confirming an answer unchanged under a release does not run its `invalidUponChange` or
+`validUponChange`, so a confirmation never sets anything else off.
 
 #### What it does not do
 - **Row 6.** If the corrected answer, combined with one the applicant was not asked to change, now

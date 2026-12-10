@@ -315,7 +315,8 @@ class API extends APIBase {
               configurationData: true,
               gatheredConfigData: true,
               invalidated: true,
-              invalidatedReason: true
+              invalidatedReason: true,
+              actions: { confirmOnly: true }
         }
       }
     }) 
@@ -365,6 +366,7 @@ class API extends APIBase {
           }
           correctionImpact {
             newPrompts { promptKey title }
+            needsReturnPrompts { promptKey title }
             confirmPrompts { promptKey title }
             disqualifiedPrograms { programKey title reason }
           }
@@ -1131,7 +1133,8 @@ class API extends APIBase {
                 title: true,
                 reason: true,
                 holdsApplication: true,
-                otherProgramsHeld: true
+                otherProgramsHeld: true,
+                requiresReturn: true
               },
               optOut: true,
               noDisplay: true,

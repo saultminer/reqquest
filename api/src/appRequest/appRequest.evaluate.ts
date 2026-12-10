@@ -5,7 +5,7 @@ import {
   Application, applicationComputedRow, ApplicationPhase, ApplicationRequirement, ApplicationStatus, AppRequest, AppRequestPhase, appRequestPhaseReached,
   AppRequestStatus, AppRequestStatusDB, appRequestTransaction, deriveApplicationStatus, getAppRequestForEvaluation, appRequestComputedRow,
   getPeriodWorkflowStages, IneligiblePhases, nonBlockingSunsetReached, PeriodWorkflowStage, programRegistry, promptComputedRow, promptRegistry, PromptVisibility, RequirementPrompt,
-  requirementComputedRow, RequirementStatus, RequirementType, syncApplications, syncPromptRecords, syncRequirementRecords, updateAppRequestComputed,
+  requirementComputedRow, requirementRegistry, RequirementStatus, RequirementType, syncApplications, syncPromptRecords, syncRequirementRecords, updateAppRequestComputed,
   updateApplicationsComputed, updatePromptComputed, updateRequirementComputed, type AppRequestData, type ProgramContext, type ProgramSelector, type ResolveResult
 } from '../internal.js'
 
@@ -137,6 +137,34 @@ export function isApplicantCorrectable (requirementType: RequirementType) {
 }
 
 export const CORRECTION_CONFIRM_REASON = 'Your correction made this question relevant again. Please confirm that the answer you gave earlier is still right, or change it.'
+
+// Whether an answer can be corrected inside a targeted-corrections release. Only when no more than one applicant-side requirement reads it.
+export function correctsInPlace (promptKey: string) {
+  return requirementRegistry.applicantReaders(promptKey).size <= 1
+}
+
+// An answer a correction brought back into play that is too broad to change in place. The applicant may confirm it unchanged - which changes no requirement's input - but not change it.
+export function correctionConfirmOnly (prompt: Pick<RequirementPrompt, 'key' | 'answered' | 'invalidatedReason'>) {
+  return !correctsInPlace(prompt.key) && prompt.answered && prompt.invalidatedReason === CORRECTION_CONFIRM_REASON
+}
+
+// A prompt in the correction set that cannot be dealt with in a release: it is too broad to correct in place
+export function correctionNeedsReturn (
+  prompt: Parameters<typeof promptInCorrectionSet>[0] & Pick<RequirementPrompt, 'key' | 'invalidatedReason'>,
+  requirementStatus: RequirementStatus,
+  application: { phase: ApplicationPhase, workflowStageKey?: string }
+) {
+  return promptInCorrectionSet(prompt, requirementStatus, application) && !correctsInPlace(prompt.key) && !correctionConfirmOnly(prompt)
+}
+
+// The part of the correction set an applicant can act on in a release.
+export function promptInReleaseSet (
+  prompt: Parameters<typeof correctionNeedsReturn>[0],
+  requirementStatus: RequirementStatus,
+  application: { phase: ApplicationPhase, workflowStageKey?: string }
+) {
+  return promptInCorrectionSet(prompt, requirementStatus, application) && !correctionNeedsReturn(prompt, requirementStatus, application)
+}
 
 export function promptInCorrectionSet (
   prompt: Pick<RequirementPrompt, 'requirementType' | 'locked' | 'moot' | 'visibility' | 'awaitingCorrection' | 'answered'>,
@@ -958,7 +986,7 @@ function closeEmptyCorrectionsRelease (ctx: EvaluationContext) {
     for (const application of ctx.applications) {
       for (const requirement of ctx.reqLookup[application.id] ?? []) {
         for (const prompt of ctx.promptLookup[requirement.id] ?? []) {
-          if (promptInCorrectionSet(prompt, requirement.status, application)) return
+          if (promptInReleaseSet(prompt, requirement.status, application)) return
         }
       }
     }

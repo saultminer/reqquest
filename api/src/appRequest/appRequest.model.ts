@@ -413,6 +413,9 @@ export class CorrectionImpact {
   @Field(type => [CorrectionImpactPrompt], { description: 'Questions that become relevant again and hold an earlier answer, which the applicant will be asked to confirm.' })
   confirmPrompts!: CorrectionImpactPrompt[]
 
+  @Field(type => [CorrectionImpactPrompt], { description: 'Questions that would become required but are read by more than one applicant requirement, so they cannot be answered while corrections are released; the reviewer will have to return the request to the applicant.' })
+  needsReturnPrompts!: CorrectionImpactPrompt[]
+
   @Field(type => [CorrectionImpactProgram], { description: 'Programs that one of the applicant\'s own requirements would disqualify.' })
   disqualifiedPrograms!: CorrectionImpactProgram[]
 }
@@ -420,7 +423,8 @@ export class CorrectionImpact {
 export enum CorrectionState {
   NOT_CORRECTED = 'NOT_CORRECTED',
   UNANSWERED = 'UNANSWERED',
-  NEEDS_CONFIRMATION = 'NEEDS_CONFIRMATION'
+  NEEDS_CONFIRMATION = 'NEEDS_CONFIRMATION',
+  NEEDS_RETURN = 'NEEDS_RETURN'
 }
 registerEnumType(CorrectionState, {
   name: 'CorrectionState',
@@ -428,7 +432,8 @@ registerEnumType(CorrectionState, {
   valuesConfig: {
     [CorrectionState.NOT_CORRECTED]: { description: 'The answer was invalidated and the applicant has not corrected it yet.' },
     [CorrectionState.UNANSWERED]: { description: 'A question that became required, usually because of a correction, and has not been answered.' },
-    [CorrectionState.NEEDS_CONFIRMATION]: { description: 'A correction brought this question back with an earlier answer on file, which the applicant has to confirm or change.' }
+    [CorrectionState.NEEDS_CONFIRMATION]: { description: 'A correction brought this question back with an earlier answer on file, which the applicant has to confirm or change.' },
+    [CorrectionState.NEEDS_RETURN]: { description: 'The answer is read by more than one applicant requirement, so it cannot be corrected while the request stays in review. The request has to be returned to the applicant.' }
   }
 })
 

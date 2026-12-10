@@ -5,7 +5,7 @@
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import SidePanelOpenFilled from 'carbon-icons-svelte/lib/SidePanelOpenFilled.svelte'
   import { enumPromptVisibility, enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, phaseChangeSuccessMessage, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
-  import { correctionHoldSummary, DEFAULT_INVALIDATED_REASON, isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
+  import { correctionHoldSummary, correctionReturnSummary, DEFAULT_INVALIDATED_REASON, isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
   import { FormInlineNotification, Panel, PanelFormDialog, TagSet } from '@txstate-mws/carbon-svelte'
   import { InlineNotification, Tooltip } from 'carbon-components-svelte'
   import { uiRegistry } from '$local';
@@ -380,13 +380,18 @@
             {@const disabled = isPromptDisabled(application, section, requirement, prompt)}
             {#snippet correctionsCausedNotice()}
               {#if prompt.correctionsCaused.length && !prompt.invalidated}
-                <InlineNotification class="corrections-caused" kind="warning" title="Correction required from the applicant" lowContrast hideCloseButton>
+                {@const returnSummary = correctionReturnSummary(prompt.correctionsCaused)}
+                <InlineNotification class="corrections-caused" kind="warning" title={returnSummary ? 'Return to applicant required' : 'Correction required from the applicant'} lowContrast hideCloseButton>
                   <div class="corrections-caused-detail">
                     {#each prompt.correctionsCaused as correction (correction.promptKey)}
                       <div>{correction.title}: {correction.reason ?? DEFAULT_INVALIDATED_REASON}</div>
                     {/each}
                     <div>{correctionHoldSummary(prompt.correctionsCaused, application.title)}</div>
-                    <div>{basicRequestData?.correctionsRequestedAt ? 'The applicant has been asked to correct this.' : 'The applicant has not been told yet.'}</div>
+                    {#if returnSummary}
+                      <div>{returnSummary}</div>
+                    {:else}
+                      <div>{basicRequestData?.correctionsRequestedAt ? 'The applicant has been asked to correct this.' : 'The applicant has not been told yet.'}</div>
+                    {/if}
                   </div>
                 </InlineNotification>
               {/if}

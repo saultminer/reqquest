@@ -121,7 +121,10 @@ const application_management_support: ProgramDefinition = {
     'maintain_sys_documentation_req',
     'assess_maintain_sys_documentation_req',
     'reccomendation_letter_req',
-    'assess_reccomendation_lettern_req'
+    'assess_reccomendation_lettern_req',
+    'incident_response_req',
+    'on_call_rotation_req',
+    'assess_incident_response_req'
   ],
   workflowStages: [
     overrideGpaWarningWorkflow

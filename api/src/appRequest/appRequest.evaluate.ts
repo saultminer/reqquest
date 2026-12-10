@@ -132,6 +132,10 @@ const correctableRequirementTypes = new Set<RequirementType>([
   RequirementType.POSTQUAL
 ])
 
+export function isApplicantCorrectable (requirementType: RequirementType) {
+  return correctableRequirementTypes.has(requirementType)
+}
+
 export const CORRECTION_CONFIRM_REASON = 'Your correction made this question relevant again. Please confirm that the answer you gave earlier is still right, or change it.'
 
 export function promptInCorrectionSet (

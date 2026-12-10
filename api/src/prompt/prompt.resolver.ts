@@ -67,7 +67,7 @@ export class RequirementPromptResolver {
     return !!promptRegistry.get(requirementPrompt.key).optOut
   }
 
-  @FieldResolver(type => [CorrectionCaused], { description: 'The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt\'s application from advancing. Empty for anyone not viewing as a reviewer.' })
+  @FieldResolver(type => [CorrectionCaused], { description: 'The applicant answers on this app request that the answer to this prompt invalidated and that still await correction (reviewer prompts it invalidated are not listed - they show as invalidated on their own rows), each with whether it keeps this prompt\'s application from advancing. Empty for anyone not viewing as a reviewer.' })
   async correctionsCaused (@Ctx() ctx: RQContext, @Root() requirementPrompt: RequirementPrompt) {
     return await ctx.svc(RequirementPromptService).getCorrectionsCaused(requirementPrompt)
   }

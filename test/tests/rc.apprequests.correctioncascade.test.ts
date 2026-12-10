@@ -85,6 +85,8 @@ test.describe.serial('A targeted correction can reveal or bring back a follow-up
     const state = await correctionsState(reviewerRequest.graphql, neverAnswered)
     expect(state.correctionsOutstanding.map(c => [c.promptKey, c.state])).toEqual([['technical_troubleshooting_prompt', 'NOT_CORRECTED']])
     expect(state.correctionsOutstanding[0].reason).toEqual(troubleshootingReason)
+    // the reviewer screen names the applicant answer the assessment sent back
+    expect(row(state, 'assess_technical_troubleshooting_prompt').correctionsCaused).toContainEqual({ promptKey: 'technical_troubleshooting_prompt', reason: troubleshootingReason })
 
     const applicant = await correctionsState(applicantRequest.graphql, neverAnswered)
     expect([...new Set(applicant.prompts.filter(p => p.actions.update).map(p => p.key))]).toEqual(['technical_troubleshooting_prompt'])
@@ -143,6 +145,17 @@ test.describe.serial('A targeted correction can reveal or bring back a follow-up
     const state = await correctionsState(reviewerRequest.graphql, neverAnswered)
     expect(state.correctionsOutstanding).toEqual([])
     expect(row(state, 'assess_technical_troubleshooting_prompt').invalidated).toEqual(true)
+    // the assessment the corrected answers invalidated is the reviewer's to redo: it is not reported as a correction from the applicant
+    expect(row(state, 'technical_troubleshooting_prompt').correctionsCaused).toEqual([])
+    expect(row(state, 'technical_troubleshooting_help_prompt').correctionsCaused).toEqual([])
+    expect(state.applicableActions.requestCorrections).toEqual(false)
+  })
+
+  test('Reviewer - an assessment invalidated by the applicant\'s correction is not shown as a correction from the applicant', async ({ reviewerPage }) => {
+    await reviewerPage.goto(`/requests/${neverAnswered}/approve/${appmgmt}`)
+    await expect(reviewerPage.getByText('Assess Technical Troubleshooting').first()).toBeVisible()
+    await expect(reviewerPage.locator('.corrections-caused')).toHaveCount(0)
+    await expect(reviewerPage.getByText('The applicant has not been told yet.')).toHaveCount(0)
   })
 
   test('Applicant - answers the follow-up, then changes their mind before submitting', async ({ applicant2Request }) => {

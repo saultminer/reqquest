@@ -2292,7 +2292,7 @@ type RequirementPrompt {
   configurationData: JsonData!
 
   """
-  The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer.
+  The applicant answers on this app request that the answer to this prompt invalidated and that still await correction (reviewer prompts it invalidated are not listed - they show as invalidated on their own rows), each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer.
   """
   correctionsCaused: [CorrectionCaused!]!
 

@@ -23,7 +23,7 @@ import {
   PromptStatusReason,
   PromptVisibility,
   CorrectionCaused,
-  promptInCorrectionSet, evaluateAppRequest, CORRECTION_CONFIRM_REASON, CorrectionImpact, reopenCorrectionsRelease,
+  promptInCorrectionSet, isApplicantCorrectable, evaluateAppRequest, CORRECTION_CONFIRM_REASON, CorrectionImpact, reopenCorrectionsRelease,
   type Application
 } from '../internal.js'
 import { DEFAULT_EXPIRY, SignedPackage, signJsonPackage, verifySignedJsonPackage } from '../util/crypto/hmac.js'
@@ -335,7 +335,8 @@ export class RequirementPromptService extends AuthService<RequirementPrompt> {
     if (!this.mayViewAsReviewer(prompt)) return []
     const appRequest = await this.svc(AppRequestService).findByInternalId(prompt.appRequestInternalId)
     if (!appRequest) return []
-    const caused = (await this.raw.findByAppRequest(appRequest)).filter(p => p.invalidated && p.invalidatedByPromptKey === prompt.key)
+    // only answers the applicant could be asked to correct, not reviewer to reviewer re-answer invalidation
+    const caused = (await this.raw.findByAppRequest(appRequest)).filter(p => p.invalidated && p.invalidatedByPromptKey === prompt.key && isApplicantCorrectable(p.requirementType))
     if (!caused.length) return []
     const applications = await this.svc(ApplicationService).findByAppRequest(appRequest)
     const corrections = new Map<string, CorrectionCaused>()

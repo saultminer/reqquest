@@ -1021,7 +1021,7 @@ export interface RequirementPrompt {
     awaitingCorrection: Scalars['Boolean']
     /** The configuration data for this prompt in the app request's period. */
     configurationData: Scalars['JsonData']
-    /** The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer. */
+    /** The applicant answers on this app request that the answer to this prompt invalidated and that still await correction (reviewer prompts it invalidated are not listed - they show as invalidated on their own rows), each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer. */
     correctionsCaused: CorrectionCaused[]
     /** The data that has been gathered from the user in response to this prompt. The schema is controlled by the question's implementation. */
     data: (Scalars['JsonData'] | null)
@@ -2379,7 +2379,7 @@ export interface RequirementPromptGenqlSelection{
     awaitingCorrection?: boolean | number
     /** The configuration data for this prompt in the app request's period. */
     configurationData?: boolean | number
-    /** The answers on this app request that the answer to this prompt invalidated and that still await correction, each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer. */
+    /** The applicant answers on this app request that the answer to this prompt invalidated and that still await correction (reviewer prompts it invalidated are not listed - they show as invalidated on their own rows), each with whether it keeps this prompt's application from advancing. Empty for anyone not viewing as a reviewer. */
     correctionsCaused?: CorrectionCausedGenqlSelection
     /** The data that has been gathered from the user in response to this prompt. The schema is controlled by the question's implementation. */
     data?: { __args: {

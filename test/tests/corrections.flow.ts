@@ -5,7 +5,7 @@ import type { Graphql } from './complex.flow.js'
  * Helpers for the targeted-corrections specs: a reviewer releases invalidated answers to the applicant
  * while the request stays SUBMITTED, and the applicant may then save only what is in the correction set.
  */
-export type CorrectionPrompt = { id: number, key: string, answered: boolean, invalidated: boolean, invalidatedReason: string | null, awaitingCorrection: boolean, actions: { update: boolean } }
+export type CorrectionPrompt = { id: number, key: string, answered: boolean, invalidated: boolean, invalidatedReason: string | null, awaitingCorrection: boolean, correctionsCaused: { promptKey: string, reason: string | null }[], actions: { update: boolean } }
 export type CorrectionOutstanding = { promptKey: string, title: string, state: 'NOT_CORRECTED' | 'UNANSWERED' | 'NEEDS_CONFIRMATION', reason: string | null, programsHeld: string[] }
 export type CorrectionsState = {
   phase: string
@@ -27,7 +27,7 @@ export async function correctionsState (graphql: Graphql, appRequestId: number):
         correctionsOutstanding { promptKey title state reason programsHeld }
         actions { requestCorrections viewCorrectionsUI viewApplyUI }
         applicableActions { requestCorrections }
-        applications { requirements { prompts { id key answered invalidated invalidatedReason awaitingCorrection actions { update } } } }
+        applications { requirements { prompts { id key answered invalidated invalidatedReason awaitingCorrection correctionsCaused { promptKey reason } actions { update } } } }
       }
     }
   `, { ids: [appRequestId] })

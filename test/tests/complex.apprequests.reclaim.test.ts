@@ -54,6 +54,15 @@ async function reclaim (graphql: Graphql, appRequestId: number, discardChanges?:
   return response.reclaimFromApplicant as { success: boolean, reclaimOutcome: string | null, applicantNotified: boolean | null, messages: { message: string, arg: string | null }[] }
 }
 
+async function listedAsReturned (graphql: Graphql, appRequestId: number) {
+  const response = await graphql<{ appRequests?: { id: string }[], countAppRequests?: number, errors?: { message: string }[] }>(`
+    query { appRequests(filter: { returnedToApplicant: true, closed: false }) { id } countAppRequests(filter: { returnedToApplicant: true, closed: false }) }
+  `)
+  if (!response.appRequests) throw new Error(`returned query failed: ${JSON.stringify(response.errors)}`)
+  expect(response.countAppRequests).toEqual(response.appRequests.length)
+  return response.appRequests.some(r => String(r.id) === String(appRequestId))
+}
+
 async function expectNotReclaimable (graphql: Graphql, appRequestId: number) {
   const state = await reclaimState(graphql, appRequestId)
   expect(state?.actions.reclaimFromApplicant ?? false).toEqual(false)
@@ -76,6 +85,8 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     appRequestId = createAppRequest.appRequest!.id
     await answerAvailable(request.graphql, appRequestId, promptMapApplicantQualified)
     expect((await reclaimState(request.graphql, appRequestId))!.status).toEqual('READY_TO_SUBMIT')
+    // with the applicant, but never returned to them
+    expect(await listedAsReturned(reviewerRequest.graphql, appRequestId)).toEqual(false)
     await expectNotReclaimable(reviewerRequest.graphql, appRequestId)
   })
 
@@ -88,6 +99,7 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
 
     await expectAction(reviewerRequest.graphql, 'returnToApplicant', requestAction('returnToApplicant'), { appRequestId })
     await expectNotReclaimable(request.graphql, appRequestId)
+    expect(await listedAsReturned(reviewerRequest.graphql, appRequestId)).toEqual(true)
   })
 
   test('RESTORE_UNCHANGED - the applicant did nothing, so it goes back into review as it was', async ({ reviewerRequest }) => {
@@ -111,6 +123,7 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     for (const prompt of rows(await correctionsState(reviewerRequest.graphql, appRequestId), catOwner)) expect(prompt.invalidated).toEqual(true)
     // the snapshot is gone with the reclaim
     await expectNotReclaimable(reviewerRequest.graphql, appRequestId)
+    expect(await listedAsReturned(reviewerRequest.graphql, appRequestId)).toEqual(false)
   })
 
   test('REVERT_DISCARD - the applicant changed an answer but left it unsubmittable, so discarding has to be confirmed', async ({ request, reviewerRequest }) => {
@@ -163,11 +176,36 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     for (const prompt of rows(await correctionsState(reviewerRequest.graphql, appRequestId), catOwner)) expect(prompt.invalidated).toEqual(false)
   })
 
-  test('Once the applicant resubmits, there is nothing left to reclaim', async ({ request, reviewerRequest }) => {
+  test('Reviewer dashboard - a returned request is listed under "Returned to applicant" with its real status', async ({ reviewerPage, reviewerRequest }) => {
     await expectAction(reviewerRequest.graphql, 'returnToApplicant', requestAction('returnToApplicant'), { appRequestId })
+    expect(await listedAsReturned(reviewerRequest.graphql, appRequestId)).toEqual(true)
+
+    // wide enough that the list hides none of its columns: complex adds index columns to the dashboard
+    await reviewerPage.setViewportSize({ width: 2200, height: 900 })
+    await reviewerPage.goto('/dashboards/reviewer')
+    const pendingTab = reviewerPage.getByRole('radio', { name: /^Review Pending \(\d+\)$/ })
+    await expect(pendingTab).toBeVisible()
+    await expect(reviewerPage.locator('.column-list-col.dateReturned')).toHaveCount(0)
+
+    const returnedTab = reviewerPage.getByRole('radio', { name: /^Returned to Applicant \([1-9]\d*\)$/ })
+    await returnedTab.click()
+    await expect(reviewerPage).toHaveURL(/returnedToApplicant/)
+    await expect(returnedTab).toBeChecked()
+    await expect(reviewerPage.getByRole('heading', { name: 'Returned to applicant' })).toBeVisible()
+    const row = reviewerPage.locator('.column-list-row').filter({ hasText: 'applicant9' })
+    await expect(row).toHaveCount(1)
+    // the tab is a view, not a status: the row still carries the request's own pre-submit status
+    await expect(row.locator('.column-list-col.status')).toContainText(/Ready to submit|In progress/)
+    await expect(row.locator('.column-list-col.dateReturned div')).toHaveCount(2)
+    // choosing the tab is not a filter, so the other tabs keep plain counts rather than "y of x"
+    await expect(pendingTab).toBeVisible()
+  })
+
+  test('Once the applicant resubmits, there is nothing left to reclaim', async ({ request, reviewerRequest }) => {
     expect((await reclaimState(reviewerRequest.graphql, appRequestId))!.actions.reclaimFromApplicant).toEqual(true)
     await expectAction(request.graphql, 'submitAppRequest', requestAction('submitAppRequest'), { appRequestId })
     await expectNotReclaimable(reviewerRequest.graphql, appRequestId)
+    expect(await listedAsReturned(reviewerRequest.graphql, appRequestId)).toEqual(false)
   })
 
   test('Applicant - receives one email per reclaim, and only the discarding one warns of lost changes', async ({ suRequest }) => {

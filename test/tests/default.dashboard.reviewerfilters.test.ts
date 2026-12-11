@@ -131,15 +131,27 @@ test.describe.serial('Reviewer dashboard tabs and list', { tag: '@default' }, ()
     const avgTile = reviewerPage.locator('.stat-tile', { hasText: 'Avg. time to finish review' })
     if (data.applicationMetrics.toDecision.avg != null) await expect(avgTile).toContainText(/(\d+ (day|hour|minute)s?|under a minute)/)
     else await expect(avgTile).toContainText('--:--')
-    // the tabs sit at the bottom of the tile row
+    await expect(reviewerPage.getByRole('radio', { name: /^Returned to Applicant \(\d+\)$/ })).toBeVisible()
+    // the tabs sit at the bottom of the tile row; four tabs do not fit beside three tiles here, so they scroll in the room left
+    const fullSize = reviewerPage.viewportSize()!
     const [tabBox, tileBox] = await Promise.all([pendingTab.boundingBox(), reviewerPage.locator('.stat-tile', { hasText: 'First time application' }).boundingBox()])
     expect(Math.abs((tabBox!.y + tabBox!.height) - (tileBox!.y + tileBox!.height))).toBeLessThan(6)
     // on a narrow screen the row wraps and the tabs drop below the tiles, staying directly above the intro panel
-    const fullSize = reviewerPage.viewportSize()!
     await reviewerPage.setViewportSize({ width: 700, height: fullSize.height })
     const [narrowTab, narrowTile] = await Promise.all([pendingTab.boundingBox(), reviewerPage.locator('.stat-tile', { hasText: 'First time application' }).boundingBox()])
     expect(narrowTab!.y).toBeGreaterThanOrEqual(narrowTile!.y + narrowTile!.height)
     await reviewerPage.setViewportSize(fullSize)
+
+    // the last tab is reached through the tab scroller at this width, and is still beside the tiles once chosen
+    const returnedTab = reviewerPage.getByRole('radio', { name: /^Returned to Applicant \(\d+\)$/ })
+    await returnedTab.click()
+    await expect(reviewerPage.getByRole('heading', { name: 'Returned to applicant' })).toBeVisible()
+    // polled: choosing the tab scrolls it into the scroller smoothly, and until that settles its box still lies under the tiles
+    const tileRowBox = (await reviewerPage.locator('.stat-tile', { hasText: 'First time application' }).boundingBox())!
+    await expect.poll(async () => { const box = (await returnedTab.boundingBox())!; return box.x + box.width }, { message: 'the chosen tab scrolls fully into the room beside the tiles' }).toBeLessThanOrEqual(tileRowBox.x)
+    const returnedBox = (await returnedTab.boundingBox())!
+    expect(Math.abs((returnedBox.y + returnedBox.height) - (tileRowBox.y + tileRowBox.height))).toBeLessThan(6)
+    await expect(reviewerPage.getByRole('button', { name: 'Scroll left' })).toBeEnabled()
 
     await reviewerPage.getByRole('radio', { name: /^In Review \(\d+\)$/ }).click()
     await expect(reviewerPage).toHaveURL(/t\.status\.0=REVIEW_IN_PROGRESS/)

@@ -661,6 +661,11 @@ applicant is emailed the `app_request_reclaimed` template, the same one for ever
 applicant has no address), and the reviewer's confirmation says the same. A request that was already with the applicant when this feature was
 installed has no snapshot and cannot be reclaimed.
 
+The reviewer dashboard lists these requests under a fourth tab, **Returned to Applicant**, with the same
+counts as the other tabs. It is the `returnedToApplicant` filter on `appRequests`/`countAppRequests` -
+a view over the snapshot, not a status. A returned request keeps its real status everywhere, that tab's
+own status column included.
+
 **Request corrections** (the `requestCorrections` mutation, the `AppRequest.request_corrections`
 control) hands back only what needs fixing. The request stays in review, so reviewers keep working
 on other requirements and other programs. The applicant may save a prompt only when it is in the

@@ -199,6 +199,11 @@ function processFilters (filter?: AppRequestFilter) {
     // the CSV route passes filters through from the query string, where a boolean arrives as text
     where.push(String(filter.correctionsRequested) === 'true' ? 'ar.correctionsRequestedAt IS NOT NULL' : 'ar.correctionsRequestedAt IS NULL')
   }
+  if (filter?.returnedToApplicant != null) {
+    // a view over the return snapshot rather than a status
+    binds.push(AppRequestPhase.STARTED)
+    where.push(`${String(filter.returnedToApplicant) === 'true' ? '' : 'NOT '}(ar.phase = ? AND EXISTS (SELECT 1 FROM app_request_snapshots rs WHERE rs.appRequestId = ar.id))`)
+  }
   if (filter?.complete != null) {
     if (filter.complete) where.push('ar.phase = ?')
     else where.push('ar.phase != ?')

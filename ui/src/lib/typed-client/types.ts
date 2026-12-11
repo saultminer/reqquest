@@ -837,6 +837,9 @@ export default {
             "rescindedStatus": [
                 45
             ],
+            "returnedToApplicant": [
+                48
+            ],
             "reviewStarted": [
                 48
             ],

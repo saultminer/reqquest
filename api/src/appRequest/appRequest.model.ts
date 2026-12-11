@@ -353,6 +353,9 @@ export class AppRequestFilter {
   @Field({ nullable: true, description: 'true -> only return appRequests whose corrections have been released to the applicant and are still outstanding. false -> only return appRequests that are not waiting on the applicant for corrections.' })
   correctionsRequested?: boolean
 
+  @Field({ nullable: true, description: 'true -> only return appRequests that are with the applicant because a reviewer returned them, and have not been resubmitted or reclaimed since. false -> exclude those. This is not a status: such a request keeps its real status, and this only tells it apart from one that has never been submitted.' })
+  returnedToApplicant?: boolean
+
   internalIds?: number[]
   userInternalIds?: number[]
 }

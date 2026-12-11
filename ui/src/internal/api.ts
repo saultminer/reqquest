@@ -207,6 +207,7 @@ class API extends APIBase {
         createdAt: true,
         updatedAt: true,
         closedAt: true,
+        returnedToApplicantAt: true,
         indexCategories: {
           __args: { for: enumAppRequestIndexDestination.REVIEWER_DASHBOARD },
           categoryLabel: true,

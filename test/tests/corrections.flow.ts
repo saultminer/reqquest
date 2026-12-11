@@ -86,3 +86,19 @@ export async function previewImpact (graphql: Graphql, appRequestId: number, key
   expect(response.errors, `${key}: ${JSON.stringify(response.errors)}`).toBeUndefined()
   return response.updatePrompt.correctionImpact
 }
+
+export type ActivityEntry = { id: string, action: string, description: string | null, user: { login: string } }
+/**
+ * The request's activity log, oldest first and optionally only the given actions. Ordered by id here because the
+ * API orders by a whole-second timestamp, which cannot separate two entries written within the same second.
+ * Empty for anyone who may not see the request as a reviewer.
+ */
+export async function activityLog (graphql: Graphql, appRequestId: number, actions?: string[]): Promise<ActivityEntry[]> {
+  const response = await graphql<{ appRequestActivity?: ActivityEntry[], errors?: { message: string }[] }>(`
+    query ($id: String!, $filters: AppRequestActivityFilters) {
+      appRequestActivity(id: $id, filters: $filters) { id action description user { login } }
+    }
+  `, { id: String(appRequestId), filters: actions ? { actions } : undefined })
+  if (!response.appRequestActivity) throw new Error(`activity query failed: ${JSON.stringify(response.errors)}`)
+  return [...response.appRequestActivity].sort((a, b) => Number(a.id) - Number(b.id))
+}

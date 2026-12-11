@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures.js'
 import { answerAvailable, expectAction, expectRefused, requestAction, seededPeriodId, type Graphql } from './complex.flow.js'
-import { correctionsState, rows, savePrompt } from './corrections.flow.js'
+import { activityLog, correctionsState, rows, savePrompt } from './corrections.flow.js'
 import { promptMapApplicantQualified } from './complex.promptdata.js'
 
 /**
@@ -61,6 +61,11 @@ async function listedAsReturned (graphql: Graphql, appRequestId: number) {
   if (!response.appRequests) throw new Error(`returned query failed: ${JSON.stringify(response.errors)}`)
   expect(response.countAppRequests).toEqual(response.appRequests.length)
   return response.appRequests.some(r => String(r.id) === String(appRequestId))
+}
+
+/** every reclaim on the request's activity log, oldest first */
+async function reclaimsLogged (graphql: Graphql, appRequestId: number) {
+  return await activityLog(graphql, appRequestId, ['Reclaimed'])
 }
 
 async function expectNotReclaimable (graphql: Graphql, appRequestId: number) {
@@ -124,6 +129,11 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     // the snapshot is gone with the reclaim
     await expectNotReclaimable(reviewerRequest.graphql, appRequestId)
     expect(await listedAsReturned(reviewerRequest.graphql, appRequestId)).toEqual(false)
+
+    const logged = await reclaimsLogged(reviewerRequest.graphql, appRequestId)
+    expect(logged).toHaveLength(1)
+    expect(logged[0].description).toMatch(/^Request from applicant, unchanged since it was returned \d{4}-\d{2}-\d{2}$/)
+    expect(logged[0].user.login).toEqual('reviewer')
   })
 
   test('REVERT_DISCARD - the applicant changed an answer but left it unsubmittable, so discarding has to be confirmed', async ({ request, reviewerRequest }) => {
@@ -142,6 +152,8 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     expect(state.phase).toEqual('STARTED')
     expect(state.data[dogOwner].details).toEqual('Owned a beagle')
     expect(state.actions.reclaimFromApplicant).toEqual(true)
+    // a refused reclaim did nothing, so it is not on the activity log
+    expect(await reclaimsLogged(reviewerRequest.graphql, appRequestId)).toHaveLength(1)
 
     const confirmed = await reclaim(reviewerRequest.graphql, appRequestId, true)
     expect(confirmed.success, JSON.stringify(confirmed.messages)).toEqual(true)
@@ -152,6 +164,10 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     expect(state.data[dogOwner]).toEqual(dogOwnerAnswer)
     expect(state.data[catReview]).toEqual({ ...catReviewAcceptable, currentCatAcceptable: false })
     for (const prompt of rows(await correctionsState(reviewerRequest.graphql, appRequestId), catOwner)) expect(prompt.invalidated).toEqual(true)
+
+    const logged = await reclaimsLogged(reviewerRequest.graphql, appRequestId)
+    expect(logged).toHaveLength(2)
+    expect(logged[1].description).toMatch(/^Request from applicant, reverted to the version returned \d{4}-\d{2}-\d{2}: applicant's changes discarded$/)
   })
 
   test('SUBMIT_CURRENT - the applicant left it submittable, so their answers go into review', async ({ request, reviewerRequest }) => {
@@ -174,6 +190,17 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     // reviewed again as a resubmission is
     for (const app of state.applications) expect(app.workflowStage, app.programKey).toBeNull()
     for (const prompt of rows(await correctionsState(reviewerRequest.graphql, appRequestId), catOwner)) expect(prompt.invalidated).toEqual(false)
+
+    const logged = await reclaimsLogged(reviewerRequest.graphql, appRequestId)
+    expect(logged).toHaveLength(3)
+    expect(logged[2].description).toEqual('Request from applicant, with the applicant\'s current answers')
+  })
+
+  test('Activity log - each reclaim follows the return it undid, and the applicant cannot read it', async ({ request, reviewerRequest }) => {
+    const moves = (await activityLog(reviewerRequest.graphql, appRequestId, ['Returned', 'Reclaimed', 'Submitted'])).map(a => a.action)
+    expect(moves).toEqual(['Submitted', 'Returned', 'Reclaimed', 'Returned', 'Reclaimed', 'Returned', 'Reclaimed'])
+    for (const entry of await reclaimsLogged(reviewerRequest.graphql, appRequestId)) expect(entry.user.login).toEqual('reviewer')
+    expect(await activityLog(request.graphql, appRequestId)).toEqual([])
   })
 
   test('Reviewer dashboard - a returned request is listed under "Returned to applicant" with its real status', async ({ reviewerPage, reviewerRequest }) => {

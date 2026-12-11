@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { expect, test } from './fixtures.js'
 import { answerAvailable, expectAction, expectRefused, requestAction, updatePromptMutation } from './complex.flow.js'
-import { correctionsState, row, rows, savePrompt, saveRefused } from './corrections.flow.js'
+import { activityLog, correctionsState, row, rows, savePrompt, saveRefused } from './corrections.flow.js'
 import { promptMapApplicantQualified } from './default.promptdata.js'
 
 /**
@@ -24,6 +24,9 @@ test.describe.serial('Targeted corrections keep the request in review', { tag: '
     ['other_cats_prompt', new Map([['other_cats', { hasOtherCats: true }]])],
     ['other_cats_vaccines_prompt', new Map([['docs', { distemperDoc: doc(0), rabiesDoc: doc(1), felineLeukemiaDoc: doc(2), felineHIVDoc: doc(3) }]])]
   ])
+
+  const releaseLog = async (graphql: Parameters<typeof correctionsState>[0]) => (await activityLog(graphql, appRequestId, ['Requested', 'Completed']))
+    .filter(a => a.description === 'Corrections from applicant' || a.description === 'Corrections requested from applicant')
 
   async function listedAsWaitingOnApplicant (graphql: Parameters<typeof correctionsState>[0]) {
     const { appRequests } = await graphql<{ appRequests: { id: string }[] }>('query ($ids: [ID!]) { appRequests(filter: { ids: $ids, correctionsRequested: true }) { id } }', { ids: [appRequestId] })
@@ -55,6 +58,7 @@ test.describe.serial('Targeted corrections keep the request in review', { tag: '
     expect(state.actions.requestCorrections).toEqual(false)
     expect(state.correctionsOutstanding).toEqual([])
     await expectRefused(reviewerRequest.graphql, 'requestCorrections', requestAction('requestCorrections'), { appRequestId })
+    expect(await releaseLog(reviewerRequest.graphql)).toEqual([])
   })
 
   test('Reviewer - an invalidated upload is listed but not sent until released', async ({ reviewerRequest, applicantRequest }) => {
@@ -90,6 +94,10 @@ test.describe.serial('Targeted corrections keep the request in review', { tag: '
     // already released, so not offered again
     expect(state.actions.requestCorrections).toEqual(false)
     expect(await listedAsWaitingOnApplicant(reviewerRequest.graphql)).toEqual(true)
+    const logged = await releaseLog(reviewerRequest.graphql)
+    expect(logged.map(a => [a.action, a.description, a.user.login])).toEqual([['Requested', 'Corrections from applicant', 'reviewer']])
+    // the applicant cannot read the log
+    expect(await activityLog(applicantRequest.graphql, appRequestId)).toEqual([])
 
     const applicant = await correctionsState(applicantRequest.graphql, appRequestId)
     expect(applicant.actions.viewCorrectionsUI).toEqual(true)
@@ -144,6 +152,17 @@ test.describe.serial('Targeted corrections keep the request in review', { tag: '
     // the changed upload sends the reviewer's check back for another look instead of leaving "unsatisfactory" standing
     expect(row(state, 'vaccine_review_prompt').invalidated).toEqual(true)
     expect(await listedAsWaitingOnApplicant(reviewerRequest.graphql)).toEqual(false)
+
+    // the log shows the release, the applicant's corrected answer after it, and the release closing
+    const logged = await releaseLog(reviewerRequest.graphql)
+    expect(logged.map(a => [a.action, a.description, a.user.login])).toEqual([
+      ['Requested', 'Corrections from applicant', 'reviewer'],
+      ['Completed', 'Corrections requested from applicant', 'applicant']
+    ])
+    const saves = (await activityLog(reviewerRequest.graphql, appRequestId, ['Updated']))
+      .filter(a => a.user.login === 'applicant' && Number(a.id) > Number(logged[0].id) && Number(a.id) < Number(logged[1].id))
+    expect(saves).toHaveLength(1)
+    expect(saves[0].description).toBeTruthy()
   })
 
   test('Reviewer - rejecting the correction again needs a new release', async ({ reviewerRequest, applicantRequest }) => {
@@ -163,5 +182,7 @@ test.describe.serial('Targeted corrections keep the request in review', { tag: '
     const settled = await correctionsState(reviewerRequest.graphql, appRequestId)
     expect(settled.correctionsOutstanding).toEqual([])
     expect(settled.actions.requestCorrections).toEqual(false)
+    // nothing was released the second time, so the log still shows the one release
+    expect(await releaseLog(reviewerRequest.graphql)).toHaveLength(2)
   })
 })

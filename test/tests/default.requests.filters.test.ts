@@ -203,7 +203,11 @@ test.describe.serial('All Applications filters and list', { tag: '@default' }, (
     // the cat program defines a shortTitle, which the inline cell uses; the dog program falls back to its title
     await expect(programCell).toContainText('Cat')
     await expect(programCell).not.toContainText('Adopt a Cat')
-    await expect(programCell.locator('[role="listitem"].bx--tag', { hasText: 'Pending' })).toHaveCount(2)
+    // each program is a maroon tag carrying its name; the column no longer shows a status per program
+    const programTags = programCell.locator('[role="listitem"].bx--tag.bg-tagmaroon-80')
+    await expect(programTags).toHaveCount(2)
+    expect((await programTags.allInnerTexts()).map(t => t.trim()).sort()).toEqual(['Adopt a Dog', 'Cat'])
+    await expect(programCell.locator('.bx--tag', { hasText: 'Pending' })).toHaveCount(0)
 
     await expect(row.locator('.column-list-col.dateSubmitted div')).toHaveCount(2)
     await expect(row.locator('.column-list-col.lastUpdated div')).toHaveCount(2)
@@ -213,6 +217,8 @@ test.describe.serial('All Applications filters and list', { tag: '@default' }, (
     await expect(detail).toContainText('Programs')
     await expect(detail).toContainText('Adopt a Dog')
     await expect(detail).toContainText('Adopt a Cat')
+    // the expanded list is where each program's status still shows
+    await expect(detail.locator('[role="listitem"].bx--tag', { hasText: 'Pending' })).toHaveCount(2)
     await row.getByRole('button', { name: 'Collapse Row' }).click()
     // ColumnList keeps an empty detail cell in every expandable row and only drops its contents on collapse
     await expect(row.getByRole('button', { name: 'Expand Row' })).toBeVisible()

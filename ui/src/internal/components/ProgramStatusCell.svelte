@@ -18,12 +18,13 @@
   /** ColumnList passes the column definition too; unused here. */
   export let col: unknown = undefined
   /**
-   * When true and the request has more than `maxInline` programs, collapse to a single grey
-   * "N programs" tag whose tooltip lists each program with its status labels. The expanded
-   * row detail renders with rollup={false} to show the full list.
+   * When true (a list column) the cell only names the programs: each short title as a maroon tag,
+   * or, when the request has more than `maxInline` programs, a single grey "N programs" tag whose
+   * tooltip lists each program with its status labels. The expanded row detail renders with
+   * rollup={false} to show the full list: every program's full title with its status tags.
   */
   export let rollup = true
-  export let maxInline = 2
+  export let maxInline = 3
 
   $: programs = row.applications.map(a => ({
     key: a.programKey,
@@ -76,11 +77,16 @@
       </ul>
     </div>
   </FloatingPortal>
+{:else if rollup}
+  <div class="program-tags">
+    <TagSet small tags={programs.map(p => ({ label: p.shortTitle, type: 'maroon' }))} />
+    {#if closed}<TagSet small tags={[{ label: 'Closed', type: 'yellow' }]} class="program-closed" />{/if}
+  </div>
 {:else}
   <div class="program-list">
     {#each programs as program (program.key)}
       <div class="program">
-        <span class="program-title">{rollup ? program.shortTitle : program.title}</span>
+        <span class="program-title">{program.title}</span>
         <TagSet small tags={program.tags} />
       </div>
     {/each}
@@ -93,6 +99,15 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+  }
+  .program-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .program-tags :global(.program-closed) {
+    margin-left: 0;
   }
   .program {
     display: flex;

@@ -23,6 +23,10 @@ const catOwnerAnswer = promptMapApplicantQualified.get(catOwner)!.get('pass_0')
 const dogOwnerAnswer = promptMapApplicantQualified.get(dogOwner)!.get('pass_0')
 const catReviewAcceptable = { previousCatAcceptable: true, currentCatAcceptable: true, livingSpaceAcceptable: true, allergyAcceptable: true, microchipAgree: true }
 
+const fakeSmtpEmails = 'http://fakesmtp:1080/api/emails'
+const reclaimedSubject = 'Your Reqquest request is back under review'
+const dataLossWarning = 'The changes you made after that date were incomplete, so they could not be kept.'
+
 type ReclaimState = { phase: string, status: string, reclaimOutcome: string | null, returnedToApplicantAt: string | null, data: Record<string, any>, actions: { reclaimFromApplicant: boolean }, applicableActions: { reclaimFromApplicant: boolean }, applications: { programKey: string, workflowStage: { key: string } | null }[] }
 /** undefined when the viewer cannot see the request at all */
 async function reclaimState (graphql: Graphql, appRequestId: number) {
@@ -41,13 +45,13 @@ async function reclaimState (graphql: Graphql, appRequestId: number) {
 
 const reclaimMutation = `
   mutation ($appRequestId: ID!, $discardChanges: Boolean) {
-    reclaimFromApplicant(appRequestId: $appRequestId, discardChanges: $discardChanges) { success reclaimOutcome messages { message arg } }
+    reclaimFromApplicant(appRequestId: $appRequestId, discardChanges: $discardChanges) { success reclaimOutcome applicantNotified messages { message arg } }
   }
 `
 async function reclaim (graphql: Graphql, appRequestId: number, discardChanges?: boolean) {
   const response = await graphql<any>(reclaimMutation, { appRequestId, discardChanges })
   expect(response.errors, `reclaimFromApplicant: ${JSON.stringify(response.errors)}`).toBeUndefined()
-  return response.reclaimFromApplicant as { success: boolean, reclaimOutcome: string | null, messages: { message: string, arg: string | null }[] }
+  return response.reclaimFromApplicant as { success: boolean, reclaimOutcome: string | null, applicantNotified: boolean | null, messages: { message: string, arg: string | null }[] }
 }
 
 async function expectNotReclaimable (graphql: Graphql, appRequestId: number) {
@@ -98,6 +102,7 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     const response = await reclaim(reviewerRequest.graphql, appRequestId)
     expect(response.success, JSON.stringify(response.messages)).toEqual(true)
     expect(response.reclaimOutcome).toEqual('RESTORE_UNCHANGED')
+    expect(response.applicantNotified).toEqual(true)
 
     state = (await reclaimState(reviewerRequest.graphql, appRequestId))!
     expect(state.phase).toEqual('SUBMITTED')
@@ -119,6 +124,7 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     const unconfirmed = await reclaim(reviewerRequest.graphql, appRequestId)
     expect(unconfirmed.success).toEqual(false)
     expect(unconfirmed.messages.map(m => m.arg)).toContain('discardChanges')
+    expect(unconfirmed.applicantNotified).toBeNull()
     state = (await reclaimState(reviewerRequest.graphql, appRequestId))!
     expect(state.phase).toEqual('STARTED')
     expect(state.data[dogOwner].details).toEqual('Owned a beagle')
@@ -127,6 +133,7 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     const confirmed = await reclaim(reviewerRequest.graphql, appRequestId, true)
     expect(confirmed.success, JSON.stringify(confirmed.messages)).toEqual(true)
     expect(confirmed.reclaimOutcome).toEqual('REVERT_DISCARD')
+    expect(confirmed.applicantNotified).toEqual(true)
     state = (await reclaimState(reviewerRequest.graphql, appRequestId))!
     expect(state.phase).toEqual('SUBMITTED')
     expect(state.data[dogOwner]).toEqual(dogOwnerAnswer)
@@ -146,6 +153,7 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     const response = await reclaim(reviewerRequest.graphql, appRequestId)
     expect(response.success, JSON.stringify(response.messages)).toEqual(true)
     expect(response.reclaimOutcome).toEqual('SUBMIT_CURRENT')
+    expect(response.applicantNotified).toEqual(true)
     state = (await reclaimState(reviewerRequest.graphql, appRequestId))!
     expect(state.phase).toEqual('SUBMITTED')
     expect(state.data[dogOwner].details).toEqual('Owned a beagle')
@@ -160,5 +168,22 @@ test.describe.serial('A reviewer reclaims a request that was returned to the app
     expect((await reclaimState(reviewerRequest.graphql, appRequestId))!.actions.reclaimFromApplicant).toEqual(true)
     await expectAction(request.graphql, 'submitAppRequest', requestAction('submitAppRequest'), { appRequestId })
     await expectNotReclaimable(reviewerRequest.graphql, appRequestId)
+  })
+
+  test('Applicant - receives one email per reclaim, and only the discarding one warns of lost changes', async ({ suRequest }) => {
+    test.setTimeout(300_000)
+    // no other spec reclaims, so every message with this subject is from the three reclaims above
+    const findEmails = async () => {
+      const resp = await suRequest.request.get(fakeSmtpEmails)
+      if (!resp.ok()) return []
+      return (await resp.json() as { subject: string, text: string }[]).filter(e => e.subject === reclaimedSubject)
+    }
+    await expect.poll(async () => (await findEmails()).length, { message: 'waiting for the outbox scheduler to deliver the reclaim emails', timeout: 200_000, intervals: [3000] }).toEqual(3)
+    const emails = await findEmails()
+    for (const email of emails) {
+      expect(email.text).toContain('A reviewer has returned your Reqquest application to review after it was sent to you for corrections on')
+      expect(email.text).not.toContain('{{')
+    }
+    expect(emails.filter(e => e.text.includes(dataLossWarning))).toHaveLength(1)
   })
 })

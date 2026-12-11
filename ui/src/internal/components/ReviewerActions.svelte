@@ -180,7 +180,11 @@
       RESTORE_UNCHANGED: `${word} reclaimed unchanged and returned to review.`,
       REVERT_DISCARD: `${word} reclaimed and restored to the version returned${returnedOn}. The applicant's changes were discarded.`
     }
-    toasts.add({ type: 'success', message: messages[response.reclaimOutcome ?? ''] ?? `${word} reclaimed and returned to review.` })
+    const applicant = basicRequestData?.applicant
+    const notified = response.applicantNotified
+      ? `${applicant ? `${applicant.fullname} (${applicant.login})` : 'The applicant'} was notified by email.`
+      : 'The applicant was not notified by email.'
+    toasts.add({ type: 'success', message: `${messages[response.reclaimOutcome ?? ''] ?? `${word} reclaimed and returned to review.`} ${notified}` })
   }
 
   let appAction: '' | 'advanceWorkflow' | 'reverseWorkflow' = ''

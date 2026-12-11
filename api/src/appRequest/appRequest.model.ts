@@ -487,6 +487,9 @@ export class ValidatedAppRequestResponse extends ValidatedResponse {
 
   @Field(type => ReclaimOutcome, { nullable: true, description: 'Returned by reclaimFromApplicant: what the reclaim did. Null from other mutations, and when the reclaim was refused.' })
   reclaimOutcome?: ReclaimOutcome
+
+  @Field(type => Boolean, { nullable: true, description: 'Returned by reclaimFromApplicant: whether an email telling the applicant was queued. False when the template is disabled or the applicant has no email address. Null from other mutations, and when the reclaim was refused.' })
+  applicantNotified?: boolean
 }
 
 @ObjectType()

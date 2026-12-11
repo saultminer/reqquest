@@ -1108,6 +1108,8 @@ export interface ValidatedAnnouncementResponse {
 
 export interface ValidatedAppRequestResponse {
     appRequest: (AppRequest | null)
+    /** Returned by reclaimFromApplicant: whether an email telling the applicant was queued. False when the template is disabled or the applicant has no email address. Null from other mutations, and when the reclaim was refused. */
+    applicantNotified: (Scalars['Boolean'] | null)
     /** Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about. */
     correctionImpact: (CorrectionImpact | null)
     messages: MutationMessage[]
@@ -2500,6 +2502,8 @@ export interface ValidatedAnnouncementResponseGenqlSelection{
 
 export interface ValidatedAppRequestResponseGenqlSelection{
     appRequest?: AppRequestGenqlSelection
+    /** Returned by reclaimFromApplicant: whether an email telling the applicant was queued. False when the template is disabled or the applicant has no email address. Null from other mutations, and when the reclaim was refused. */
+    applicantNotified?: boolean | number
     /** Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about. */
     correctionImpact?: CorrectionImpactGenqlSelection
     messages?: MutationMessageGenqlSelection

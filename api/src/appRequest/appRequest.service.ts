@@ -729,6 +729,7 @@ export class AppRequestService extends AuthService<AppRequest> {
   async reclaim (appRequest: AppRequest, discardChanges?: boolean) {
     const activity: ActivityEntry[] = []
     let outcome: ReclaimOutcome | undefined
+    let returnedAt: DateTime | undefined
     const response = await this.phaseChange(appRequest,
       async () => {
         if (!this.mayReclaim(appRequest)) throw new Error('You may not reclaim this app request.')
@@ -737,7 +738,8 @@ export class AppRequestService extends AuthService<AppRequest> {
         try {
           const reclaimed = await appRequestReclaim(appRequest.internalId, discardChanges)
           outcome = reclaimed.outcome
-          const returned = DateTime.fromJSDate(reclaimed.returnedAt).toFormat('yyyy-MM-dd')
+          returnedAt = DateTime.fromJSDate(reclaimed.returnedAt)
+          const returned = returnedAt.toFormat('yyyy-MM-dd')
           const descriptions: Record<ReclaimOutcome, string> = {
             [ReclaimOutcome.SUBMIT_CURRENT]: 'Request from applicant, with the applicant\'s current answers',
             [ReclaimOutcome.RESTORE_UNCHANGED]: `Request from applicant, unchanged since it was returned ${returned}`,
@@ -753,7 +755,18 @@ export class AppRequestService extends AuthService<AppRequest> {
       },
       activity
     )
-    if (!response.hasErrors()) response.reclaimOutcome = outcome
+    if (response.hasErrors() || !outcome) return response
+    response.reclaimOutcome = outcome
+    response.applicantNotified = false
+    try {
+      const dataLossWarning = outcome === ReclaimOutcome.REVERT_DISCARD
+        ? 'The changes you made after that date were incomplete, so they could not be kept. Your application has been restored to the version you previously submitted.'
+        : ''
+      const queued = await this.svc(MailService).sendmulti({ from: appConfig.emailConfig.from, userIds: [appRequest.userInternalId], templateKey: 'app_request_reclaimed', extra: { ...appConfig.emailConfig, returnedOn: returnedAt?.toFormat('DDDD'), dataLossWarning } })
+      response.applicantNotified = queued > 0
+    } catch (err) {
+      console.error(err)
+    }
     return response
   }
 

@@ -682,6 +682,7 @@ class API extends APIBase {
         __args: { appRequestId, discardChanges },
         success: true,
         reclaimOutcome: true,
+        applicantNotified: true,
         messages: {
           message: true,
           type: true,
@@ -689,7 +690,7 @@ class API extends APIBase {
         }
       }
     })
-    return { ...this.mutationForDialog(response.reclaimFromApplicant), reclaimOutcome: response.reclaimFromApplicant.reclaimOutcome }
+    return { ...this.mutationForDialog(response.reclaimFromApplicant), reclaimOutcome: response.reclaimFromApplicant.reclaimOutcome, applicantNotified: response.reclaimFromApplicant.applicantNotified }
   }
 
   async cancelAppRequest (appRequestId: string, dataVersion?: number) {

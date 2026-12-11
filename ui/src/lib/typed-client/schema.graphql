@@ -2574,6 +2574,11 @@ type ValidatedAppRequestResponse {
   appRequest: AppRequest
 
   """
+  Returned by reclaimFromApplicant: whether an email telling the applicant was queued. False when the template is disabled or the applicant has no email address. Null from other mutations, and when the reclaim was refused.
+  """
+  applicantNotified: Boolean
+
+  """
   Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about.
   """
   correctionImpact: CorrectionImpact

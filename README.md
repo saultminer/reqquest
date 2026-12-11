@@ -655,7 +655,10 @@ the request (`AppRequest.reclaimOutcome` says which, before anything is done):
 Whether anything changed is decided by a checksum of the answers stored with the snapshot. In every
 case the request then enters review as a resubmission does: the workflow stages the return cleared
 stay cleared, review requirements are resolved again, and reviewers advance back into workflow. The
-applicant is not emailed. A request that was already with the applicant when this feature was
+applicant is emailed the `app_request_reclaimed` template, the same one for every outcome: its
+`dataLossWarning` variable is filled only when their changes were discarded. The mutation's
+`applicantNotified` says whether that email was queued (it is not when the template is disabled or the
+applicant has no address), and the reviewer's confirmation says the same. A request that was already with the applicant when this feature was
 installed has no snapshot and cannot be reclaimed.
 
 **Request corrections** (the `requestCorrections` mutation, the `AppRequest.request_corrections`

@@ -96,5 +96,12 @@ export const mailMigrations: DatabaseMigration[] = [
       // seed the app_request_corrections template, leaving existing rows untouched
       await seedMailTemplates(db)
     }
+  },
+  {
+    id: '20261211000100',
+    async execute (db) {
+      // seed the app_request_reclaimed template, leaving existing rows untouched
+      await seedMailTemplates(db)
+    }
   }
 ]

@@ -2683,6 +2683,9 @@ export default {
             "appRequest": [
                 25
             ],
+            "applicantNotified": [
+                48
+            ],
             "correctionImpact": [
                 55
             ],

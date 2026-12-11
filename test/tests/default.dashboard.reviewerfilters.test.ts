@@ -256,6 +256,82 @@ test.describe.serial('Reviewer dashboard tabs and list', { tag: '@default' }, ()
     await expect(row.locator('.column-list-col.program [role="listitem"].bx--tag', { hasText: /^\s*Closed\s*$/ })).toHaveCount(1)
   })
 
+  test('Reviewer - applications can be asked for by program and by status, the same application matching both', async ({ reviewerRequest }) => {
+    const shown = async (args: string) => {
+      const { appRequests } = await reviewerRequest.graphql<{ appRequests: { applications: { programKey: string }[] }[] }>(`
+        query ($ids: [ID!]) { appRequests(filter: { ids: $ids }) { applications${args} { programKey } } }
+      `, { ids: [appRequestId] })
+      return appRequests[0].applications.map(a => a.programKey).sort()
+    }
+    // unsubmitted, so both of its programs are PENDING
+    expect(await shown('')).toEqual(['adopt_a_cat_program', 'adopt_a_dog_program'])
+    expect(await shown('(programKeys: ["adopt_a_dog_program"])')).toEqual(['adopt_a_dog_program'])
+    expect(await shown('(statuses: [{ status: PENDING }])')).toEqual(['adopt_a_cat_program', 'adopt_a_dog_program'])
+    expect(await shown('(statuses: [{ status: ELIGIBLE }, { status: ELIGIBLE, rescindedStatus: RESCINDED }])')).toEqual([])
+    expect(await shown('(programKeys: ["adopt_a_dog_program"], statuses: [{ status: PENDING }])')).toEqual(['adopt_a_dog_program'])
+    expect(await shown('(programKeys: ["adopt_a_dog_program"], statuses: [{ status: INELIGIBLE }])')).toEqual([])
+  })
+
+  test('Reviewer - "Only show selected programs" is on by default and limits each row to the programs that matched', async ({ reviewerPage }) => {
+    const requestTag = reviewerPage.locator('[role="listitem"].bx--tag', { hasText: new RegExp(`^\\s*${appRequestId}\\s*$`) })
+    const row = reviewerPage.locator('.column-list-row').filter({ has: requestTag })
+    const programCell = row.locator('.column-list-col.program')
+    const openFilters = async () => {
+      await reviewerPage.getByRole('button', { name: /^(Filter |\d+\s*active filters?, edit filters for )/ }).click()
+      return reviewerPage.locator('dialog[open]')
+    }
+
+    // no program filter chosen: nothing is "selected", so the checked box hides nothing
+    await reviewerPage.goto(`/dashboards/reviewer?f.status.0=STARTED&f.periodIds.0=${periodId}`)
+    await expect(programCell).toContainText('Adopt a Dog')
+    await expect(programCell).toContainText('Cat')
+
+    // with the Program filter on the dog program, the cat program is left out of the cell and of the expanded list
+    await reviewerPage.goto(`/dashboards/reviewer?f.status.0=STARTED&f.periodIds.0=${periodId}&f.programKeys.0=adopt_a_dog_program`)
+    await expect(programCell).toContainText('Adopt a Dog')
+    await expect(programCell).not.toContainText('Cat')
+    await row.getByRole('button', { name: 'Expand Row' }).click()
+    const detail = row.locator('.column-list-expandable')
+    await expect(detail).toContainText('Adopt a Dog')
+    await expect(detail).not.toContainText('Adopt a Cat')
+
+    // the checkbox is the last filter, and checked without anything in the URL
+    let dialog = await openFilters()
+    const checkbox = dialog.getByRole('checkbox', { name: 'Only show selected programs' })
+    await expect(checkbox).toBeChecked()
+    expect((await dialog.locator('.bx--checkbox-label-text').allInnerTexts()).map(t => t.trim())).toEqual(['Closed or Cancelled only', 'Only show selected programs'])
+    expect(reviewerPage.url()).not.toContain('onlySelectedPrograms')
+
+    // unchecked: the same request is listed, now with every one of its programs
+    await dialog.getByText('Only show selected programs', { exact: true }).click()
+    await expect(checkbox).not.toBeChecked()
+    await dialog.getByRole('button', { name: 'Apply' }).click()
+    await expect(reviewerPage).toHaveURL(/f\.onlySelectedPrograms=false/)
+    await expect(reviewerPage).toHaveURL(/f\.programKeys\.0=adopt_a_dog_program/)
+    await expect(programCell).toContainText('Adopt a Dog')
+    await expect(programCell).toContainText('Cat')
+
+    // and it reopens unchecked; checking it again narrows the row again
+    dialog = await openFilters()
+    await expect(dialog.getByRole('checkbox', { name: 'Only show selected programs' })).not.toBeChecked()
+    await dialog.getByText('Only show selected programs', { exact: true }).click()
+    await dialog.getByRole('button', { name: 'Apply' }).click()
+    await expect(reviewerPage).toHaveURL(/f\.onlySelectedPrograms=true/)
+    await expect(programCell).toContainText('Adopt a Dog')
+    await expect(programCell).not.toContainText('Cat')
+
+    // "Clear filters" drops it from the URL with the rest, which is the checked default again
+    await reviewerPage.getByRole('button', { name: 'Clear filters' }).click()
+    await expect(reviewerPage).not.toHaveURL(/onlySelectedPrograms|programKeys/)
+    dialog = await openFilters()
+    await expect(dialog.getByRole('checkbox', { name: 'Only show selected programs' })).toBeChecked()
+    await reviewerPage.keyboard.press('Escape')
+
+    // it is a display choice, not a filter: on its own it does not turn the tab counts into "y of x"
+    await reviewerPage.goto('/dashboards/reviewer?t.status.0=PREAPPROVAL&t.status.1=APPROVAL&f.onlySelectedPrograms=false')
+    await expect(reviewerPage.getByRole('radio', { name: /^Review Pending \(\d+\)$/ })).toBeVisible()
+  })
+
   test('Reviewer - tab counts read "y of x" while search or other filters are active', async ({ reviewerPage, reviewerRequest }) => {
     const tabs = [
       { label: 'Review Pending', statuses: ['PREAPPROVAL', 'APPROVAL'] },

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ColumnList, FieldCheckbox, FieldDate, FieldMultiselect, FilterUI, Pagination, IntroPanel } from '@txstate-mws/carbon-svelte'
+  import { Field } from '@txstate-mws/svelte-forms'
   import { Tile } from 'carbon-components-svelte'
   import DocExport from 'carbon-icons-svelte/lib/DocumentExport.svelte'
   import View from 'carbon-icons-svelte/lib/View.svelte'
@@ -35,6 +36,15 @@
     const d = Duration.fromObject({ seconds: Math.round(seconds) }).shiftTo('days', 'hours', 'minutes').toObject()
     const parts = (['days', 'hours', 'minutes'] as const).filter(unit => (d[unit] ?? 0) >= 1).map(unit => pluralize(unit.slice(0, -1), Math.floor(d[unit]!), true))
     return parts.length ? parts.join(', ') : 'under a minute'
+  }
+
+  // hacky workaround for defaultValue in component library checkbox not 'seeing' it's selected on form load
+  // Initializer for the "Only show selected programs" checkbox: no value means checked. It resolves on the next task
+  // rather than at once because, when the Filter pop-out first opens, FilterUI's preload of the form is still in
+  // flight and would overwrite a value set any sooner with the URL's data, which does not have one.
+  async function defaultChecked (value: boolean | undefined) {
+    await new Promise(resolve => setTimeout(resolve))
+    return value ?? true
   }
 
   // export only those requests selected, otherwise export whatever the current filters show.
@@ -127,6 +137,12 @@
       <FieldDate path="submittedBefore" labelText="Submitted Before" placeholder="Select a date" endOfDay />
       <!-- the dashboard lists open requests; closed ones appear only when asked for here -->
       <FieldCheckbox path="closed" labelText="Closed or Cancelled only" />
+      <!-- with a Program or Program status filter chosen, each row lists only the programs that matched it; unchecked, all of the request's programs -->
+      <!-- hacky fix for component lib checkbox (trying to not use custom checkbox). 
+             A preloaded form skips defaultValue but still runs `initialize`, so the empty Field on the
+             same path turns "no value" into true. An explicit false (unchecked) is left alone. -->
+      <Field path="onlySelectedPrograms" initialize={defaultChecked} />
+      <FieldCheckbox path="onlySelectedPrograms" labelText="Only show selected programs" defaultValue={true} />
     </svelte:fragment>
     <svelte:fragment let:row>
       <div class="[ mb-2 ]"><strong>Programs</strong></div>

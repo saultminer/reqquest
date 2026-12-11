@@ -520,6 +520,10 @@ export default {
                     "programKeys": [
                         102,
                         "[String!]"
+                    ],
+                    "statuses": [
+                        47,
+                        "[ApplicationStatusFilter!]"
                     ]
                 }
             ],

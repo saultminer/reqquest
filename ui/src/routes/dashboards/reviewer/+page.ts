@@ -19,8 +19,8 @@ export const load: PageLoad = async ({ url, parent }) => {
   if (!access.viewReviewerInterface) throw error(403)
   if (!url.search) redirect(302, '?' + toQuery(_defaultReviewerDashboardFilters))
   const { page, pagesize } = extractPaginationParams(url)
-  // `t` only appears when the tab param is not an object; it is never a filter
-  const { status, closed: closedOnly, returnedToApplicant, t: _t, ...rest } = extractMergedFilters(url)
+  // `t` only appears when the tab param is not an object; it is never a filter. Nor is onlySelectedPrograms, a display choice
+  const { status, closed: closedOnly, returnedToApplicant, onlySelectedPrograms, t: _t, ...rest } = extractMergedFilters(url)
   // open requests by default; closed ones only when the Filter pop-out's "Closed or Cancelled only" is checked
   const closed = closedOnly === true
   const returned = returnedToApplicant === true
@@ -29,12 +29,13 @@ export const load: PageLoad = async ({ url, parent }) => {
   const hasExtraFilters = countRecords(rest) > 0
   const filteredCount = async (tab: AppRequestFilter) => hasExtraFilters ? await api.getApplicationCount({ ...rest, closed, ...tab }) : undefined
   const returnedTab: AppRequestFilter = { returnedToApplicant: true }
+  const shownApplications = onlySelectedPrograms === false ? undefined : { programKeys: merged.programKeys, statuses: merged.applicationStatuses }
 
   const [{ appRequests, pageInfo, appRequestIndexes }, pending, inReview, complete, returnedCount, filteredPending, filteredInReview, filteredComplete, filteredReturned, applicantCounts, avgDecisionSeconds, programs, periods] = await Promise.all([
     api.getReviewerDashboardRequests(merged, {
       page,
       perPage: pagesize ?? 25
-    }),
+    }, shownApplications),
     // counts and tiles follow the same open/closed choice as the list, so they describe what it can show
     api.getApplicationCount({ closed, status: _reviewPendingStatuses }),
     api.getApplicationCount({ closed, status: _inReviewStatuses }),

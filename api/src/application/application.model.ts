@@ -115,6 +115,12 @@ export function deriveApplicationStatus (computedStatus: ApplicationStatus, resc
     : computedStatus
 }
 
+export function applicationMatchesStatusFilter (application: { computedStatus: ApplicationStatus, rescindedStatus?: ApplicationRescindedStatus }, entries: { status: ApplicationStatus, rescindedStatus?: ApplicationRescindedStatus }[]) {
+  return entries.some(entry => application.computedStatus === entry.status && (entry.rescindedStatus
+    ? application.rescindedStatus === entry.rescindedStatus
+    : application.rescindedStatus !== ApplicationRescindedStatus.RESCINDED))
+}
+
 @ObjectType({ description: 'An application represents the applicant applying to a specific program. Each appRequest has multiple applications - one per program defined in the system. Some applications are mutually exclusive and/or will be eliminated early based on PREQUAL requirements, but they all technically exist in the data model - there is no concept of picking one application over another, just two applications where one dies and the other survives.' })
 export class Application {
   constructor (row: ApplicationRow) {

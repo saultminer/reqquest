@@ -185,7 +185,11 @@ class API extends APIBase {
     return response.appRequests
   }
 
-  async getReviewerDashboardRequests (filter: AppRequestFilter = {}, paged?: Pagination) {
+  async getReviewerDashboardRequests (filter: AppRequestFilter = {}, paged?: Pagination, shownApplications?: { programKeys?: AppRequestFilter['programKeys'], statuses?: AppRequestFilter['applicationStatuses'] }) {
+    const applicationArgs = {
+      ...(shownApplications?.programKeys?.length ? { programKeys: shownApplications.programKeys } : {}),
+      ...(shownApplications?.statuses?.length ? { statuses: shownApplications.statuses } : {})
+    }
     const response = await this.client.query({
       __name: 'GetReviewerDashboardRequests',
       appRequestIndexes: {
@@ -226,6 +230,7 @@ class API extends APIBase {
           name: true
         },
         applications: {
+          ...(Object.keys(applicationArgs).length ? { __args: applicationArgs } : {}),
           id: true,
           title: true,
           shortTitle: true,

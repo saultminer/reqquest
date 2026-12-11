@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { sortby } from 'txstate-utils'
 import { Arg, Ctx, FieldResolver, ID, Int, Mutation, Query, Resolver, Root } from 'type-graphql'
-import { AppRequest, Application, AppRequestService, JsonData, RQContext, ApplicationService, AppRequestFilter, promptRegistry, AppRequestActions, AppRequestApplicableActions, Period, PeriodService, RequirementPromptService, ValidatedAppRequestResponse, AppRequestIndexCategory, IndexValue, AppRequestIndexDestination, IndexCategory, RequirementPrompt, AccessUser, AccessUserService, AppRequestActivity, AppRequestActivityFilters, Pagination, PaginationInfoWithTotalItems, Note, NoteService, AppRequestNoteFilters, countAppRequests, AppRequestApplicantCounts, CorrectionOutstanding, ReclaimOutcome, AppRequestPhase } from '../internal.js'
+import { AppRequest, Application, AppRequestService, JsonData, RQContext, ApplicationService, AppRequestFilter, promptRegistry, AppRequestActions, AppRequestApplicableActions, Period, PeriodService, RequirementPromptService, ValidatedAppRequestResponse, AppRequestIndexCategory, IndexValue, AppRequestIndexDestination, IndexCategory, RequirementPrompt, AccessUser, AccessUserService, AppRequestActivity, AppRequestActivityFilters, Pagination, PaginationInfoWithTotalItems, Note, NoteService, AppRequestNoteFilters, countAppRequests, AppRequestApplicantCounts, CorrectionOutstanding, ReclaimOutcome, AppRequestPhase, ApplicationStatusFilter, applicationMatchesStatusFilter } from '../internal.js'
 
 @Resolver(of => AppRequest)
 export class AppRequestResolver {
@@ -29,12 +29,20 @@ export class AppRequestResolver {
     return user
   }
 
-  @FieldResolver(type => [Application], { description: 'The applications on this request, one per program. Pass programKeys to receive only some of them - a screen that shows one program should not download every program\'s requirement and prompt tree.' })
-  async applications (@Ctx() ctx: RQContext, @Root() appRequest: AppRequest, @Arg('programKeys', type => [String], { nullable: true }) programKeys?: string[]) {
-    const applications = await ctx.svc(ApplicationService).findByAppRequest(appRequest)
-    if (!programKeys?.length) return applications
-    const wanted = new Set(programKeys)
-    return applications.filter(a => wanted.has(a.programKey))
+  @FieldResolver(type => [Application], { description: 'The applications on this request, one per program. Pass programKeys and/or statuses to receive only some of them: a screen that shows one program should not download every program\'s requirement and prompt tree, and a list filtered with AppRequestFilter.programKeys / applicationStatuses can pass the same values here to receive only the applications that matched. When both are given the same application must match both, as in the filter.' })
+  async applications (
+    @Ctx() ctx: RQContext,
+    @Root() appRequest: AppRequest,
+    @Arg('programKeys', type => [String], { nullable: true }) programKeys?: string[],
+    @Arg('statuses', type => [ApplicationStatusFilter], { nullable: true, description: 'Only applications matching one of these entries (OR).' }) statuses?: ApplicationStatusFilter[]
+  ) {
+    let applications = await ctx.svc(ApplicationService).findByAppRequest(appRequest)
+    if (programKeys?.length) {
+      const wanted = new Set(programKeys)
+      applications = applications.filter(a => wanted.has(a.programKey))
+    }
+    if (statuses?.length) applications = applications.filter(a => applicationMatchesStatusFilter(a, statuses))
+    return applications
   }
 
   @FieldResolver(type => RequirementPrompt, { description: 'Retrieve a specific prompt by its ID. This is useful for the UI to get the full prompt data and configuration when trying to edit an individual prompt. We don\'t want to be downloading all the config data for everything up front.' })

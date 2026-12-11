@@ -219,7 +219,7 @@ export interface AppRequest {
     /** Actions that could ever apply to this user on this app request, ignoring its current state. See AppRequestApplicableActions. */
     applicableActions: AppRequestApplicableActions
     applicant: AccessUser
-    /** The applications on this request, one per program. Pass programKeys to receive only some of them - a screen that shows one program should not download every program's requirement and prompt tree. */
+    /** The applications on this request, one per program. Pass programKeys and/or statuses to receive only some of them: a screen that shows one program should not download every program's requirement and prompt tree, and a list filtered with AppRequestFilter.programKeys / applicationStatuses can pass the same values here to receive only the applications that matched. When both are given the same application must match both, as in the filter. */
     applications: Application[]
     /** True when at least one reachable prompt anywhere on this request has been invalidated and must be re-answered. Status and phase are computed from the answers on file, so use this flag to explain that the request is held back awaiting a correction. */
     awaitingCorrection: Scalars['Boolean']
@@ -1447,8 +1447,10 @@ export interface AppRequestGenqlSelection{
     /** Actions that could ever apply to this user on this app request, ignoring its current state. See AppRequestApplicableActions. */
     applicableActions?: AppRequestApplicableActionsGenqlSelection
     applicant?: AccessUserGenqlSelection
-    /** The applications on this request, one per program. Pass programKeys to receive only some of them - a screen that shows one program should not download every program's requirement and prompt tree. */
-    applications?: (ApplicationGenqlSelection & { __args?: {programKeys?: (Scalars['String'][] | null)} })
+    /** The applications on this request, one per program. Pass programKeys and/or statuses to receive only some of them: a screen that shows one program should not download every program's requirement and prompt tree, and a list filtered with AppRequestFilter.programKeys / applicationStatuses can pass the same values here to receive only the applications that matched. When both are given the same application must match both, as in the filter. */
+    applications?: (ApplicationGenqlSelection & { __args?: {programKeys?: (Scalars['String'][] | null), 
+    /** Only applications matching one of these entries (OR). */
+    statuses?: (ApplicationStatusFilter[] | null)} })
     /** True when at least one reachable prompt anywhere on this request has been invalidated and must be re-answered. Status and phase are computed from the answers on file, so use this flag to explain that the request is held back awaiting a correction. */
     awaitingCorrection?: boolean | number
     /** Date that this request was considered closed and no longer editable. If active or re-opened, will be null. If closed again, will be the second closure date. */

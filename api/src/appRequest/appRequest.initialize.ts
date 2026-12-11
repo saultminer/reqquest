@@ -197,5 +197,24 @@ export const appRequestMigrations: DatabaseMigration[] = [
       const exists = await db.getval("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_requests' AND COLUMN_NAME = 'correctionsRequestedAt'")
       if (!exists) await db.execute('ALTER TABLE app_requests ADD COLUMN correctionsRequestedAt DATETIME NULL AFTER submittedAt')
     }
+  },
+  {
+    // the version of a request that was in review when it was returned to the applicant, so a reviewer can
+    // reclaim a request the applicant never resubmits. One row per request: a later return replaces it and
+    // the next submission or reclaim deletes it. Holds only what a review-phase evaluation cannot recompute.
+    id: '20261211000000',
+    async execute (db: Queryable) {
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS app_request_snapshots (
+          appRequestId INT UNSIGNED NOT NULL PRIMARY KEY,
+          data LONGTEXT,
+          dataChecksum CHAR(64) NOT NULL,
+          submittedAt DATETIME,
+          promptState LONGTEXT NOT NULL,
+          createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (appRequestId) REFERENCES app_requests (id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      `)
+    }
   }
 ]

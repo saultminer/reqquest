@@ -166,6 +166,7 @@ test.describe.serial('Reviewer screen panels follow the program\'s reviewSection
       close: 'Close application',
       requestCorrections: 'Request corrections from applicant',
       returnToApplicant: 'Return to applicant',
+      reclaimFromApplicant: 'Reclaim from applicant',
       returnToOffer: 'Return to \'Offer pending\'',
       returnToReview: 'Return to \'In review\'',
       returnToNonBlocking: 'Reactivate review',

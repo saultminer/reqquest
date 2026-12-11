@@ -675,6 +675,23 @@ class API extends APIBase {
     return this.mutationForDialog(response[phaseChange])
   }
 
+  async reclaimFromApplicant (appRequestId: string, discardChanges?: boolean) {
+    const response = await this.client.mutation({
+      __name: 'ReclaimFromApplicant',
+      reclaimFromApplicant: {
+        __args: { appRequestId, discardChanges },
+        success: true,
+        reclaimOutcome: true,
+        messages: {
+          message: true,
+          type: true,
+          arg: true
+        }
+      }
+    })
+    return { ...this.mutationForDialog(response.reclaimFromApplicant), reclaimOutcome: response.reclaimFromApplicant.reclaimOutcome }
+  }
+
   async cancelAppRequest (appRequestId: string, dataVersion?: number) {
     const response = await this.client.mutation({
       __name: 'CancelAppRequest',
@@ -996,6 +1013,8 @@ class API extends APIBase {
         closedAt: true,
         correctionsRequestedAt: true,
         correctionsLastApplicantSaveAt: true,
+        reclaimOutcome: true,
+        returnedToApplicantAt: true,
         correctionsOutstanding: {
           promptKey: true,
           title: true,
@@ -1034,6 +1053,7 @@ class API extends APIBase {
           completeRequest: true,
           completeReview: true,
           reopen: true,
+          reclaimFromApplicant: true,
           requestCorrections: true,
           returnToApplicant: true,
           returnToNonBlocking: true,
@@ -1047,6 +1067,7 @@ class API extends APIBase {
           completeRequest: true,
           completeReview: true,
           reopen: true,
+          reclaimFromApplicant: true,
           requestCorrections: true,
           returnToApplicant: true,
           returnToNonBlocking: true,

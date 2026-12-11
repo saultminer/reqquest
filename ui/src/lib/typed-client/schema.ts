@@ -249,6 +249,10 @@ export interface AppRequest {
     phase: AppRequestPhase
     /** Retrieve a specific prompt by its ID. This is useful for the UI to get the full prompt data and configuration when trying to edit an individual prompt. We don't want to be downloading all the config data for everything up front. */
     prompt: RequirementPrompt
+    /** What reclaiming this request from the applicant would do right now (see reclaimFromApplicant), so a reviewer can be warned before the applicant's changes are discarded. Null unless the viewer may reclaim it. */
+    reclaimOutcome: (ReclaimOutcome | null)
+    /** When this request was last returned to the applicant, while it is still with them. Null once it has been submitted again or reclaimed, and on a request returned before returns were recorded. */
+    returnedToApplicantAt: (Scalars['DateTime'] | null)
     status: AppRequestStatus
     /** The most pertinent status reason for this app request. The logic is complicated and depends on the AppRequest's status. */
     statusReason: (Scalars['String'] | null)
@@ -273,6 +277,8 @@ export interface AppRequestActions {
     createNote: Scalars['Boolean']
     /** User is able to create a new internal note on the app request. */
     createPersistentNote: Scalars['Boolean']
+    /** User may take this app request back into review from the applicant it was returned to. Only true while the request is with the applicant after a return. */
+    reclaimFromApplicant: Scalars['Boolean']
     /** User may reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen: Scalars['Boolean']
     /** User may release the outstanding corrections to the applicant right now: the request is in review, nothing is released yet, and at least one outstanding correction is one the applicant can act on. */
@@ -327,6 +333,8 @@ export interface AppRequestApplicableActions {
     completeRequest: Scalars['Boolean']
     /** User holds the permission to complete the review of this app request. */
     completeReview: Scalars['Boolean']
+    /** User holds the permission to reclaim this app request from the applicant after it has been returned to them. */
+    reclaimFromApplicant: Scalars['Boolean']
     /** User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen: Scalars['Boolean']
     /** User holds the permission to release corrections to the applicant while this app request stays in review. */
@@ -721,6 +729,8 @@ export interface Mutation {
     deleteNote: Scalars['Boolean']
     deletePeriod: ValidatedResponse
     markPeriodReviewed: ValidatedPeriodResponse
+    /** Take a request back into review from the applicant it was returned to, for when they do not resubmit it. Only available while the version that was returned is still on file, which it is from the return until the next submission. If the applicant could submit the request as it stands, it goes into review with their current answers. Otherwise the returned version is restored; when that would discard answers the applicant has changed, discardChanges must be true or the mutation reports an error and does nothing. See AppRequest.reclaimOutcome to know beforehand. Either way the request is reviewed again as a resubmission is. */
+    reclaimFromApplicant: ValidatedAppRequestResponse
     /** Reopen the app request. This is only available if the app request is in a state that allows reopening. */
     reopenAppRequest: ValidatedAppRequestResponse
     /** Reopens a program that was marked complete with completeApplication, while the appRequest is still in WORKFLOW_NONBLOCKING, so its non-blocking prompts can be edited again. Not available for an application that completed on its own because it had no non-blocking workflow left open. */
@@ -1001,6 +1011,10 @@ export interface Query {
 }
 
 
+/** What reclaiming a request that was returned to the applicant does with whatever the applicant has done to it since. */
+export type ReclaimOutcome = 'RESTORE_UNCHANGED' | 'REVERT_DISCARD' | 'SUBMIT_CURRENT'
+
+
 /** One answer a requirement holds responsible for its current status, optionally narrowed to specific form fields. */
 export interface RequirementBlame {
     /** Dotted paths into the prompt's data naming the form fields at fault. Null when the whole prompt is implicated. */
@@ -1097,6 +1111,8 @@ export interface ValidatedAppRequestResponse {
     /** Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about. */
     correctionImpact: (CorrectionImpact | null)
     messages: MutationMessage[]
+    /** Returned by reclaimFromApplicant: what the reclaim did. Null from other mutations, and when the reclaim was refused. */
+    reclaimOutcome: (ReclaimOutcome | null)
     /** Returned by updatePrompt: what each requirement has to say about the prompt being updated. With validateOnly this reflects the unsaved answer, evaluated without being stored, so a form can show requirement feedback as the user types; otherwise it reflects what was just saved. Null from other mutations. */
     statusReasons: (PromptStatusReason[] | null)
     /** True if the mutation succeeded (e.g. saved data or passed validation), even if there were warnings. */
@@ -1463,6 +1479,10 @@ export interface AppRequestGenqlSelection{
     phase?: boolean | number
     /** Retrieve a specific prompt by its ID. This is useful for the UI to get the full prompt data and configuration when trying to edit an individual prompt. We don't want to be downloading all the config data for everything up front. */
     prompt?: (RequirementPromptGenqlSelection & { __args: {promptId: Scalars['ID']} })
+    /** What reclaiming this request from the applicant would do right now (see reclaimFromApplicant), so a reviewer can be warned before the applicant's changes are discarded. Null unless the viewer may reclaim it. */
+    reclaimOutcome?: boolean | number
+    /** When this request was last returned to the applicant, while it is still with them. Null once it has been submitted again or reclaimed, and on a request returned before returns were recorded. */
+    returnedToApplicantAt?: boolean | number
     status?: boolean | number
     /** The most pertinent status reason for this app request. The logic is complicated and depends on the AppRequest's status. */
     statusReason?: boolean | number
@@ -1488,6 +1508,8 @@ export interface AppRequestActionsGenqlSelection{
     createNote?: boolean | number
     /** User is able to create a new internal note on the app request. */
     createPersistentNote?: boolean | number
+    /** User may take this app request back into review from the applicant it was returned to. Only true while the request is with the applicant after a return. */
+    reclaimFromApplicant?: boolean | number
     /** User may reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen?: boolean | number
     /** User may release the outstanding corrections to the applicant right now: the request is in review, nothing is released yet, and at least one outstanding correction is one the applicant can act on. */
@@ -1564,6 +1586,8 @@ export interface AppRequestApplicableActionsGenqlSelection{
     completeRequest?: boolean | number
     /** User holds the permission to complete the review of this app request. */
     completeReview?: boolean | number
+    /** User holds the permission to reclaim this app request from the applicant after it has been returned to them. */
+    reclaimFromApplicant?: boolean | number
     /** User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin. */
     reopen?: boolean | number
     /** User holds the permission to release corrections to the applicant while this app request stays in review. */
@@ -2035,6 +2059,10 @@ export interface MutationGenqlSelection{
     deleteNote?: { __args: {noteId: Scalars['ID']} }
     deletePeriod?: (ValidatedResponseGenqlSelection & { __args: {periodId: Scalars['ID']} })
     markPeriodReviewed?: (ValidatedPeriodResponseGenqlSelection & { __args: {periodId: Scalars['ID'], validateOnly?: (Scalars['Boolean'] | null)} })
+    /** Take a request back into review from the applicant it was returned to, for when they do not resubmit it. Only available while the version that was returned is still on file, which it is from the return until the next submission. If the applicant could submit the request as it stands, it goes into review with their current answers. Otherwise the returned version is restored; when that would discard answers the applicant has changed, discardChanges must be true or the mutation reports an error and does nothing. See AppRequest.reclaimOutcome to know beforehand. Either way the request is reviewed again as a resubmission is. */
+    reclaimFromApplicant?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID'], 
+    /** Confirms that the applicant's changes since the return may be discarded. */
+    discardChanges?: (Scalars['Boolean'] | null)} })
     /** Reopen the app request. This is only available if the app request is in a state that allows reopening. */
     reopenAppRequest?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID']} })
     /** Reopens a program that was marked complete with completeApplication, while the appRequest is still in WORKFLOW_NONBLOCKING, so its non-blocking prompts can be edited again. Not available for an application that completed on its own because it had no non-blocking workflow left open. */
@@ -2475,6 +2503,8 @@ export interface ValidatedAppRequestResponseGenqlSelection{
     /** Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about. */
     correctionImpact?: CorrectionImpactGenqlSelection
     messages?: MutationMessageGenqlSelection
+    /** Returned by reclaimFromApplicant: what the reclaim did. Null from other mutations, and when the reclaim was refused. */
+    reclaimOutcome?: boolean | number
     /** Returned by updatePrompt: what each requirement has to say about the prompt being updated. With validateOnly this reflects the unsaved answer, evaluated without being stored, so a form can show requirement feedback as the user types; otherwise it reflects what was just saved. Null from other mutations. */
     statusReasons?: PromptStatusReasonGenqlSelection
     /** True if the mutation succeeded (e.g. saved data or passed validation), even if there were warnings. */
@@ -3130,6 +3160,12 @@ export const enumPromptVisibility = {
    AVAILABLE: 'AVAILABLE' as const,
    REQUEST_DUPE: 'REQUEST_DUPE' as const,
    UNREACHABLE: 'UNREACHABLE' as const
+}
+
+export const enumReclaimOutcome = {
+   RESTORE_UNCHANGED: 'RESTORE_UNCHANGED' as const,
+   REVERT_DISCARD: 'REVERT_DISCARD' as const,
+   SUBMIT_CURRENT: 'SUBMIT_CURRENT' as const
 }
 
 export const enumRequirementStatus = {

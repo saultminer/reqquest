@@ -47,7 +47,7 @@ export const defaultTestMigrations: DatabaseMigration[] = [
           grants: [
             { controlGroup: 'AppRequestOwn', controls: ['create', 'cancel', 'uncancel'], allow: true },
             { controlGroup: 'AppRequestOwnReview', controls: ['withdraw', 'unwithdraw'], allow: true },
-            { controlGroup: 'AppRequest', controls: ['review', 'return', 'request_corrections', 'reopen', 'close', 'offer'], allow: true },
+            { controlGroup: 'AppRequest', controls: ['review', 'return', 'reclaim', 'request_corrections', 'reopen', 'close', 'offer'], allow: true },
             { controlGroup: 'AppRequestPreReview', controls: ['create', 'uncancel'], allow: true },
             { controlGroup: 'PromptAnswer', controls: ['view', 'update'], allow: true },
             { controlGroup: 'ApplicationRequirement', controls: ['view'], allow: true },
@@ -65,7 +65,7 @@ export const defaultTestMigrations: DatabaseMigration[] = [
           description: 'Reviewer-equivalent role with full Notes access except make_persistent (seeded via testdata.ts to support negative-permission test cases).',
           groups: ['commentators'],
           grants: [
-            { controlGroup: 'AppRequest', controls: ['review', 'return', 'request_corrections', 'reopen', 'close', 'offer'], allow: true },
+            { controlGroup: 'AppRequest', controls: ['review', 'return', 'reclaim', 'request_corrections', 'reopen', 'close', 'offer'], allow: true },
             { controlGroup: 'AppRequestPreReview', controls: ['create', 'uncancel'], allow: true },
             { controlGroup: 'PromptAnswer', controls: ['view', 'update'], allow: true },
             { controlGroup: 'ApplicationRequirement', controls: ['view'], allow: true },

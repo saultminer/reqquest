@@ -478,6 +478,16 @@ type AppRequest {
   Retrieve a specific prompt by its ID. This is useful for the UI to get the full prompt data and configuration when trying to edit an individual prompt. We don't want to be downloading all the config data for everything up front.
   """
   prompt(promptId: ID!): RequirementPrompt!
+
+  """
+  What reclaiming this request from the applicant would do right now (see reclaimFromApplicant), so a reviewer can be warned before the applicant's changes are discarded. Null unless the viewer may reclaim it.
+  """
+  reclaimOutcome: ReclaimOutcome
+
+  """
+  When this request was last returned to the applicant, while it is still with them. Null once it has been submitted again or reclaimed, and on a request returned before returns were recorded.
+  """
+  returnedToApplicantAt: DateTime
   status: AppRequestStatus!
 
   """
@@ -523,6 +533,11 @@ type AppRequestActions {
 
   """User is able to create a new internal note on the app request."""
   createPersistentNote: Boolean!
+
+  """
+  User may take this app request back into review from the applicant it was returned to. Only true while the request is with the applicant after a return.
+  """
+  reclaimFromApplicant: Boolean!
 
   """
   User may reopen this app request, whether as the owner or as a reviewer/admin.
@@ -658,6 +673,11 @@ type AppRequestApplicableActions {
 
   """User holds the permission to complete the review of this app request."""
   completeReview: Boolean!
+
+  """
+  User holds the permission to reclaim this app request from the applicant after it has been returned to them.
+  """
+  reclaimFromApplicant: Boolean!
 
   """
   User holds the permission to reopen this app request, whether as the owner or as a reviewer/admin.
@@ -1723,6 +1743,18 @@ type Mutation {
   markPeriodReviewed(periodId: ID!, validateOnly: Boolean): ValidatedPeriodResponse!
 
   """
+  Take a request back into review from the applicant it was returned to, for when they do not resubmit it. Only available while the version that was returned is still on file, which it is from the return until the next submission. If the applicant could submit the request as it stands, it goes into review with their current answers. Otherwise the returned version is restored; when that would discard answers the applicant has changed, discardChanges must be true or the mutation reports an error and does nothing. See AppRequest.reclaimOutcome to know beforehand. Either way the request is reviewed again as a resubmission is.
+  """
+  reclaimFromApplicant(
+    appRequestId: ID!
+
+    """
+    Confirms that the applicant's changes since the return may be discarded.
+    """
+    discardChanges: Boolean
+  ): ValidatedAppRequestResponse!
+
+  """
   Reopen the app request. This is only available if the app request is in a state that allows reopening.
   """
   reopenAppRequest(appRequestId: ID!): ValidatedAppRequestResponse!
@@ -2264,6 +2296,26 @@ type Query {
 }
 
 """
+What reclaiming a request that was returned to the applicant does with whatever the applicant has done to it since.
+"""
+enum ReclaimOutcome {
+  """
+  The request cannot be submitted as it stands, but the applicant has changed no answer since it was returned. It goes back into review as it was.
+  """
+  RESTORE_UNCHANGED
+
+  """
+  The applicant has changed answers and left the request unable to be submitted. Reclaiming restores the version that was returned and discards their changes, so it must be confirmed with discardChanges.
+  """
+  REVERT_DISCARD
+
+  """
+  The applicant could submit the request as it stands, so it goes into review with their current answers, exactly as if they had submitted it.
+  """
+  SUBMIT_CURRENT
+}
+
+"""
 One answer a requirement holds responsible for its current status, optionally narrowed to specific form fields.
 """
 type RequirementBlame {
@@ -2526,6 +2578,11 @@ type ValidatedAppRequestResponse {
   """
   correctionImpact: CorrectionImpact
   messages: [MutationMessage!]!
+
+  """
+  Returned by reclaimFromApplicant: what the reclaim did. Null from other mutations, and when the reclaim was refused.
+  """
+  reclaimOutcome: ReclaimOutcome
 
   """
   Returned by updatePrompt: what each requirement has to say about the prompt being updated. With validateOnly this reflects the unsaved answer, evaluated without being stored, so a form can show requirement feedback as the user types; otherwise it reflects what was just saved. Null from other mutations.

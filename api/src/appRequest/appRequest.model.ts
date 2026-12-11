@@ -118,6 +118,7 @@ export class AppRequest {
     this.readyToComplete = !!row.computedReadyToComplete
     this.awaitingCorrection = !!row.computedAwaitingCorrection
     this.correctionsRequestedAt = row.correctionsRequestedAt ? DateTime.fromJSDate(row.correctionsRequestedAt) : undefined
+    this.snapshotAt = row.snapshotAt ? DateTime.fromJSDate(row.snapshotAt) : undefined
   }
 
   @Field(type => ID)
@@ -150,6 +151,8 @@ export class AppRequest {
   @Field({ nullable: true, description: 'When a reviewer released the outstanding corrections to the applicant, who may then fix them while the request stays in review. Null when nothing is released. It clears itself once the applicant has nothing left to correct, so a later invalidation has to be released again.' })
   correctionsRequestedAt?: DateTime
 
+  /** when the request was last returned to the applicant, while the snapshot taken then is still on file. It is what makes a request reclaimable. */
+  snapshotAt?: DateTime
   periodClosesAt?: DateTime
   periodArchivesAt?: DateTime
   periodOpensAt: DateTime
@@ -455,6 +458,22 @@ export class CorrectionOutstanding {
   programsHeld!: string[]
 }
 
+export enum ReclaimOutcome {
+  SUBMIT_CURRENT = 'SUBMIT_CURRENT',
+  RESTORE_UNCHANGED = 'RESTORE_UNCHANGED',
+  REVERT_DISCARD = 'REVERT_DISCARD'
+}
+
+registerEnumType(ReclaimOutcome, {
+  name: 'ReclaimOutcome',
+  description: 'What reclaiming a request that was returned to the applicant does with whatever the applicant has done to it since.',
+  valuesConfig: {
+    SUBMIT_CURRENT: { description: 'The applicant could submit the request as it stands, so it goes into review with their current answers, exactly as if they had submitted it.' },
+    RESTORE_UNCHANGED: { description: 'The request cannot be submitted as it stands, but the applicant has changed no answer since it was returned. It goes back into review as it was.' },
+    REVERT_DISCARD: { description: 'The applicant has changed answers and left the request unable to be submitted. Reclaiming restores the version that was returned and discards their changes, so it must be confirmed with discardChanges.' }
+  }
+})
+
 @ObjectType()
 export class ValidatedAppRequestResponse extends ValidatedResponse {
   @Field(type => AppRequest, { nullable: true })
@@ -465,6 +484,9 @@ export class ValidatedAppRequestResponse extends ValidatedResponse {
 
   @Field(type => CorrectionImpact, { nullable: true, description: 'Returned by updatePrompt with validateOnly while the applicant is correcting a submitted request: what saving this answer would do beyond the prompt itself. Null when there is nothing to warn about.' })
   correctionImpact?: CorrectionImpact
+
+  @Field(type => ReclaimOutcome, { nullable: true, description: 'Returned by reclaimFromApplicant: what the reclaim did. Null from other mutations, and when the reclaim was refused.' })
+  reclaimOutcome?: ReclaimOutcome
 }
 
 @ObjectType()

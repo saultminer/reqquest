@@ -632,7 +632,31 @@ hands it over. There are two ways to do that.
 
 **Return to applicant** hands back the whole request. It leaves review, the applicant may change any
 answer, programs can qualify or disqualify before it is resubmitted, and reviewers can do nothing
-with it meanwhile.
+with it meanwhile - except take it back.
+
+**Reclaim from applicant** (the `reclaimFromApplicant` mutation, the `AppRequest.reclaim` control) is
+for a returned request the applicant does not resubmit. The return keeps a snapshot of the version
+that was in review - the answers, when they were submitted, and which answers stood invalidated - in
+`app_request_snapshots`, one per request: a later return replaces it and the next submission or
+reclaim deletes it. Reclaim is offered only while that snapshot exists, so a request that has never
+been submitted can never be taken from its applicant. What it does depends on how the applicant left
+the request (`AppRequest.reclaimOutcome` says which, before anything is done):
+
+* `SUBMIT_CURRENT` - the applicant could submit it as it stands (`READY_TO_SUBMIT`). Their current
+  answers go into review, exactly as if they had submitted it.
+* `RESTORE_UNCHANGED` - it cannot be submitted, but no answer has changed since the return. That
+  happens without the applicant doing anything when an answer a reviewer sent back is still
+  outstanding. The snapshot is restored, so it goes back into review as it was. The reviewer screen
+  says so before proceeding.
+* `REVERT_DISCARD` - it cannot be submitted and the applicant has changed answers. The snapshot is
+  restored and those changes are lost, so the mutation refuses unless `discardChanges` is true; the
+  reviewer screen asks with a danger confirmation.
+
+Whether anything changed is decided by a checksum of the answers stored with the snapshot. In every
+case the request then enters review as a resubmission does: the workflow stages the return cleared
+stay cleared, review requirements are resolved again, and reviewers advance back into workflow. The
+applicant is not emailed. A request that was already with the applicant when this feature was
+installed has no snapshot and cannot be reclaimed.
 
 **Request corrections** (the `requestCorrections` mutation, the `AppRequest.request_corrections`
 control) hands back only what needs fixing. The request stays in review, so reviewers keep working
@@ -709,8 +733,8 @@ answer (needs a return). Confirming an answer unchanged under a release does not
   reviewer permitted to edit applicant answers can answer it, or return the request. No reminder is
   sent automatically - a project can send one from its `scheduled` hook using `correctionsRequestedAt`.
 
-Existing installations must grant `AppRequest.request_corrections` to the roles that should have it;
-only the seeded Reviewer role of a new installation gets it automatically.
+Existing installations must grant `AppRequest.request_corrections` and `AppRequest.reclaim` to the
+roles that should have them; only the seeded Reviewer role of a new installation gets them automatically.
 
 ## Roles
 Roles represent a set of access privileges that can be assigned to a group of users. Each

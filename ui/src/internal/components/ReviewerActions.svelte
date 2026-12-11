@@ -1,5 +1,6 @@
 <script lang="ts">
   import { toasts } from '@txstate-mws/svelte-components'
+  import { confirmationStore } from '@txstate-mws/carbon-svelte'
   import { Loading } from "carbon-components-svelte"
   import { Button, Select, SelectItem } from 'carbon-components-svelte'
   import { InfoCard, phaseChangeSuccessMessage } from '@reqquest/ui'
@@ -10,6 +11,7 @@
   import { uiRegistry } from '$local'
   import DocumentExport from 'carbon-icons-svelte/lib/DocumentExport.svelte'
   import { exportTitle } from '../appreq-utils.js'
+  import { longNumericTime } from '../util.js'
   import PrintExport from './PrintExport.svelte'
 
   
@@ -40,7 +42,7 @@
     }
   }
 
-  type AppRequestAction = PhaseChangeMutations | 'reopen' | 'close'
+  type AppRequestAction = PhaseChangeMutations | 'reopen' | 'close' | 'reclaimFromApplicant'
   // `key` is the field on both `actions` (available right now) and `applicableActions` (could ever apply to
   // this user in this period). Not applicable: hidden. Applicable but not available: shown disabled.
   const appRequestWord = uiRegistry.getWord('appRequest').toLowerCase()
@@ -51,6 +53,7 @@
     { value: 'close', text: `Close ${appRequestWord}`, key: 'close' },
     { value: 'requestCorrections', text: 'Request corrections from applicant', key: 'requestCorrections' },
     { value: 'returnToApplicant', text: 'Return to applicant', key: 'returnToApplicant' },
+    { value: 'reclaimFromApplicant', text: 'Reclaim from applicant', key: 'reclaimFromApplicant' },
     { value: 'returnToOffer', text: 'Return to \'Offer pending\'', key: 'returnToOffer' },
     { value: 'returnToReview', text: 'Return to \'In review\'', key: 'returnToReview' },
     { value: 'returnToNonBlocking', text: 'Reactivate review', key: 'returnToNonBlocking' },
@@ -71,6 +74,8 @@
       await closeRequest()
     } else if (appRequestAction === 'reopen') {
       await reopenRequest()
+    } else if (appRequestAction === 'reclaimFromApplicant') {
+      await reclaimRequest()
     }
     appRequestAction = ''
     loading = false
@@ -128,6 +133,54 @@
         message: `${uiRegistry.getWord('appRequest')} reopened.`
       })
     }
+  }
+
+  async function reclaimRequest () {
+    const returnedOn = basicRequestData?.returnedToApplicantAt ? ` on ${longNumericTime(basicRequestData.returnedToApplicantAt)}` : ''
+    const confirmDiscard = async () => await confirmationStore.confirm(
+      `The applicant has changed answers since this ${appRequestWord} was returned${returnedOn}, but left it incomplete, so it cannot be submitted as it stands. Reclaiming restores the version that was returned and their changes will be lost.`,
+      { title: `Discard the applicant's changes?`, yesText: 'Reclaim and discard changes', noText: 'Cancel', danger: true }
+    )
+    let discardChanges = false
+    if (basicRequestData?.reclaimOutcome === 'REVERT_DISCARD') {
+      loading = false
+      if (!await confirmDiscard()) return
+      discardChanges = true
+    } else if (basicRequestData?.reclaimOutcome === 'RESTORE_UNCHANGED') {
+      loading = false
+      const proceed = await confirmationStore.confirm(
+        `The applicant has not changed this ${appRequestWord} since it was returned${returnedOn}. It will go back into review exactly as it was.`,
+        { title: `Reclaim ${appRequestWord} from applicant`, yesText: 'Reclaim', noText: 'Cancel' }
+      )
+      if (!proceed) return
+    }
+    loading = true
+    let response = await api.reclaimFromApplicant(requestId, discardChanges)
+    // the applicant saved after this page loaded, so the confirmation was never shown
+    if (!response.success && !discardChanges && response.messages.some(m => m.path === 'discardChanges')) {
+      loading = false
+      await invalidateAll()
+      if (!await confirmDiscard()) return
+      loading = true
+      response = await api.reclaimFromApplicant(requestId, true)
+    }
+    await invalidateAll()
+    loading = false
+    if (!response.success) {
+      toasts.add({
+        type: 'error',
+        title: `Could not reclaim ${appRequestWord}`,
+        message: response.messages.map(m => m.message).join('\n') || 'An unknown error occurred.'
+      })
+      return
+    }
+    const word = uiRegistry.getWord('appRequest')
+    const messages: Record<string, string> = {
+      SUBMIT_CURRENT: `${word} reclaimed with the applicant's current answers and returned to review.`,
+      RESTORE_UNCHANGED: `${word} reclaimed unchanged and returned to review.`,
+      REVERT_DISCARD: `${word} reclaimed and restored to the version returned${returnedOn}. The applicant's changes were discarded.`
+    }
+    toasts.add({ type: 'success', message: messages[response.reclaimOutcome ?? ''] ?? `${word} reclaimed and returned to review.` })
   }
 
   let appAction: '' | 'advanceWorkflow' | 'reverseWorkflow' = ''

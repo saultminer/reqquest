@@ -16,9 +16,10 @@ export default {
         67,
         73,
         92,
-        98,
+        94,
         99,
-        101
+        100,
+        102
     ],
     "types": {
         "Access": {
@@ -65,18 +66,18 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessControl": {
             "description": [
-                101
+                102
             ],
             "name": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessControlGroup": {
@@ -84,47 +85,47 @@ export default {
                 1
             ],
             "description": [
-                101
+                102
             ],
             "name": [
-                101
+                102
             ],
             "tags": [
                 15
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessGrantTag": {
             "category": [
-                101
+                102
             ],
             "categoryLabel": [
-                101
+                102
             ],
             "description": [
-                101
+                102
             ],
             "label": [
-                101
+                102
             ],
             "tag": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRole": {
             "actions": [
-                100
+                101
             ],
             "description": [
-                101
+                102
             ],
             "grants": [
                 6
@@ -136,30 +137,30 @@ export default {
                 62
             ],
             "name": [
-                101
+                102
             ],
             "scope": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleFilter": {
             "groups": [
-                101
+                102
             ],
             "ids": [
                 62
             ],
             "names": [
-                101
+                102
             ],
             "scopes": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleGrant": {
@@ -173,7 +174,7 @@ export default {
                 2
             ],
             "controls": [
-                101
+                102
             ],
             "id": [
                 62
@@ -182,7 +183,7 @@ export default {
                 3
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleGrantActions": {
@@ -193,7 +194,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleGrantCreate": {
@@ -201,16 +202,16 @@ export default {
                 48
             ],
             "controlGroup": [
-                101
+                102
             ],
             "controls": [
-                101
+                102
             ],
             "tags": [
                 16
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleGrantUpdate": {
@@ -218,16 +219,16 @@ export default {
                 48
             ],
             "controlGroup": [
-                101
+                102
             ],
             "controls": [
-                101
+                102
             ],
             "tags": [
                 16
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleGroup": {
@@ -238,7 +239,7 @@ export default {
                 60
             ],
             "groupName": [
-                101
+                102
             ],
             "managers": [
                 11
@@ -247,35 +248,35 @@ export default {
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleGroupManager": {
             "email": [
-                101
+                102
             ],
             "fullname": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleInput": {
             "description": [
-                101
+                102
             ],
             "groups": [
-                101
+                102
             ],
             "name": [
-                101
+                102
             ],
             "scope": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessRoleValidatedResponse": {
@@ -289,32 +290,32 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessTag": {
             "description": [
-                101
+                102
             ],
             "label": [
-                101
+                102
             ],
             "value": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessTagCategory": {
             "category": [
-                101
+                102
             ],
             "description": [
-                101
+                102
             ],
             "label": [
-                101
+                102
             ],
             "listable": [
                 48
@@ -323,29 +324,29 @@ export default {
                 14
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessTagInput": {
             "category": [
-                101
+                102
             ],
             "tag": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessUser": {
             "email": [
-                101
+                102
             ],
             "fullname": [
-                101
+                102
             ],
             "groups": [
-                101
+                102
             ],
             "login": [
                 62
@@ -363,7 +364,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessUserCategoryInput": {
@@ -374,7 +375,7 @@ export default {
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessUserFilter": {
@@ -385,22 +386,22 @@ export default {
                 18
             ],
             "otherIdentifiers": [
-                101
+                102
             ],
             "otherIdentifiersByLabel": [
                 21
             ],
             "roles": [
-                101
+                102
             ],
             "search": [
-                101
+                102
             ],
             "self": [
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessUserIdentifier": {
@@ -408,10 +409,10 @@ export default {
                 62
             ],
             "label": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AccessUserIdentifierInput": {
@@ -419,15 +420,15 @@ export default {
                 62
             ],
             "label": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Announcement": {
             "body": [
-                101
+                102
             ],
             "enabled": [
                 48
@@ -442,22 +443,22 @@ export default {
                 48
             ],
             "link": [
-                101
+                102
             ],
             "linkText": [
-                101
+                102
             ],
             "start": [
                 60
             ],
             "subject": [
-                101
+                102
             ],
             "type": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AnnouncementFilters": {
@@ -471,12 +472,12 @@ export default {
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AnnouncementUpdate": {
             "body": [
-                101
+                102
             ],
             "enabled": [
                 48
@@ -485,22 +486,22 @@ export default {
                 60
             ],
             "link": [
-                101
+                102
             ],
             "linkText": [
-                101
+                102
             ],
             "start": [
                 60
             ],
             "subject": [
-                101
+                102
             ],
             "type": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequest": {
@@ -517,7 +518,7 @@ export default {
                 38,
                 {
                     "programKeys": [
-                        101,
+                        102,
                         "[String!]"
                     ]
                 }
@@ -544,7 +545,7 @@ export default {
                 67,
                 {
                     "schemaVersion": [
-                        101
+                        102
                     ]
                 }
             ],
@@ -585,7 +586,7 @@ export default {
                 36
             ],
             "prompt": [
-                95,
+                96,
                 {
                     "promptId": [
                         62,
@@ -593,11 +594,17 @@ export default {
                     ]
                 }
             ],
+            "reclaimOutcome": [
+                94
+            ],
+            "returnedToApplicantAt": [
+                60
+            ],
             "status": [
                 37
             ],
             "statusReason": [
-                101
+                102
             ],
             "submittedAt": [
                 60
@@ -606,7 +613,7 @@ export default {
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestActions": {
@@ -629,6 +636,9 @@ export default {
                 48
             ],
             "createPersistentNote": [
+                48
+            ],
+            "reclaimFromApplicant": [
                 48
             ],
             "reopen": [
@@ -665,12 +675,12 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestActivity": {
             "action": [
-                101
+                102
             ],
             "appRequest": [
                 25
@@ -682,7 +692,7 @@ export default {
                 67
             ],
             "description": [
-                101
+                102
             ],
             "id": [
                 62
@@ -694,12 +704,12 @@ export default {
                 17
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestActivityFilters": {
             "actions": [
-                101
+                102
             ],
             "appRequestIds": [
                 62
@@ -720,13 +730,13 @@ export default {
                 62
             ],
             "search": [
-                101
+                102
             ],
             "users": [
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestApplicableActions": {
@@ -740,6 +750,9 @@ export default {
                 48
             ],
             "completeReview": [
+                48
+            ],
+            "reclaimFromApplicant": [
                 48
             ],
             "reopen": [
@@ -764,7 +777,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestApplicantCounts": {
@@ -775,7 +788,7 @@ export default {
                 66
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestFilter": {
@@ -828,7 +841,7 @@ export default {
                 48
             ],
             "search": [
-                101
+                102
             ],
             "status": [
                 37
@@ -846,7 +859,7 @@ export default {
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestIndexCategory": {
@@ -857,10 +870,10 @@ export default {
                 61
             ],
             "category": [
-                101
+                102
             ],
             "categoryLabel": [
-                101
+                102
             ],
             "listFiltersPriority": [
                 61
@@ -875,19 +888,19 @@ export default {
                 64
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestIndexDestination": {},
         "AppRequestIndexFilter": {
             "category": [
-                101
+                102
             ],
             "tags": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestNoteFilters": {
@@ -895,13 +908,13 @@ export default {
                 62
             ],
             "applicants": [
-                101
+                102
             ],
             "ids": [
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "AppRequestPhase": {},
@@ -911,7 +924,7 @@ export default {
                 39
             ],
             "applicantDescription": [
-                101
+                102
             ],
             "awaitingCorrection": [
                 48
@@ -920,7 +933,7 @@ export default {
                 48
             ],
             "eligibilityDescription": [
-                101
+                102
             ],
             "hiddenIneligiblePreSubmit": [
                 48
@@ -932,7 +945,7 @@ export default {
                 65
             ],
             "navTitle": [
-                101
+                102
             ],
             "nextWorkflowStage": [
                 87
@@ -944,31 +957,31 @@ export default {
                 87
             ],
             "programKey": [
-                101
+                102
             ],
             "requirements": [
                 44
             ],
             "rescindedReason": [
-                101
+                102
             ],
             "rescindedStatus": [
                 45
             ],
             "restoredReason": [
-                101
+                102
             ],
             "shortTitle": [
-                101
+                102
             ],
             "status": [
                 46
             ],
             "statusReason": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "workflowStage": [
                 87
@@ -977,7 +990,7 @@ export default {
                 87
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ApplicationActions": {
@@ -1003,7 +1016,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ApplicationMetric": {
@@ -1035,7 +1048,7 @@ export default {
                 42
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ApplicationMetricEntry": {
@@ -1043,13 +1056,13 @@ export default {
                 62
             ],
             "applicantFullname": [
-                101
+                102
             ],
             "applicantId": [
                 62
             ],
             "applicantLogin": [
-                101
+                102
             ],
             "applicationId": [
                 62
@@ -1061,25 +1074,25 @@ export default {
                 60
             ],
             "ineligiblePhase": [
-                101
+                102
             ],
             "periodCode": [
-                101
+                102
             ],
             "periodId": [
                 62
             ],
             "periodName": [
-                101
+                102
             ],
             "phase": [
-                101
+                102
             ],
             "programKey": [
-                101
+                102
             ],
             "status": [
-                101
+                102
             ],
             "submittedAt": [
                 60
@@ -1088,7 +1101,7 @@ export default {
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ApplicationMetricTiming": {
@@ -1102,7 +1115,7 @@ export default {
                 61
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ApplicationPhase": {},
@@ -1111,54 +1124,54 @@ export default {
                 38
             ],
             "blame": [
-                101
+                102
             ],
             "blameFields": [
-                94
+                95
             ],
             "configurationData": [
                 67
             ],
             "description": [
-                101
+                102
             ],
             "id": [
                 62
             ],
             "key": [
-                101
+                102
             ],
             "navTitle": [
-                101
+                102
             ],
             "prompts": [
-                95,
+                96,
                 {
                     "filter": [
-                        97
+                        98
                     ]
                 }
             ],
             "smartTitle": [
-                101
+                102
             ],
             "status": [
-                98
+                99
             ],
             "statusReason": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "type": [
-                99
+                100
             ],
             "workflowStage": [
                 87
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ApplicationRescindedStatus": {},
@@ -1171,16 +1184,16 @@ export default {
                 46
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Boolean": {},
         "Category": {
             "category": [
-                101
+                102
             ],
             "label": [
-                101
+                102
             ],
             "tags": [
                 50
@@ -1192,18 +1205,18 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CategoryTag": {
             "label": [
-                101
+                102
             ],
             "tag": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Configuration": {
@@ -1217,10 +1230,10 @@ export default {
                 67
             ],
             "key": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ConfigurationAccess": {
@@ -1231,7 +1244,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ConfigurationFilters": {
@@ -1239,16 +1252,16 @@ export default {
                 62
             ],
             "keys": [
-                101
+                102
             ],
             "periodCodes": [
-                101
+                102
             ],
             "periodIds": [
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CorrectionCaused": {
@@ -1256,22 +1269,22 @@ export default {
                 48
             ],
             "otherProgramsHeld": [
-                101
+                102
             ],
             "promptKey": [
-                101
+                102
             ],
             "reason": [
-                101
+                102
             ],
             "requiresReturn": [
                 48
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CorrectionImpact": {
@@ -1288,52 +1301,52 @@ export default {
                 57
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CorrectionImpactProgram": {
             "programKey": [
-                101
+                102
             ],
             "reason": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CorrectionImpactPrompt": {
             "promptKey": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CorrectionOutstanding": {
             "programsHeld": [
-                101
+                102
             ],
             "promptKey": [
-                101
+                102
             ],
             "reason": [
-                101
+                102
             ],
             "state": [
                 59
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "CorrectionState": {},
@@ -1348,10 +1361,10 @@ export default {
                 61
             ],
             "category": [
-                101
+                102
             ],
             "categoryLabel": [
-                101
+                102
             ],
             "listFiltersPriority": [
                 61
@@ -1369,23 +1382,23 @@ export default {
                         48
                     ],
                     "search": [
-                        101
+                        102
                     ]
                 }
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "IndexValue": {
             "label": [
-                101
+                102
             ],
             "value": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "IneligiblePhases": {},
@@ -1393,16 +1406,16 @@ export default {
         "JsonData": {},
         "MetricAccessUserFilters": {
             "fullnames": [
-                101
+                102
             ],
             "ids": [
                 62
             ],
             "logins": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "MetricApplicationFilters": {
@@ -1434,26 +1447,26 @@ export default {
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "MetricPeriodFilters": {
             "codes": [
-                101
+                102
             ],
             "ids": [
                 62
             ],
             "names": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Mutation": {
             "acceptOffer": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1462,14 +1475,14 @@ export default {
                 }
             ],
             "addNote": [
-                105,
+                106,
                 {
                     "appRequestId": [
                         62,
                         "ID!"
                     ],
                     "content": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "persistent": [
@@ -1481,7 +1494,7 @@ export default {
                 }
             ],
             "advanceWorkflow": [
-                103,
+                104,
                 {
                     "applicationId": [
                         62,
@@ -1490,7 +1503,7 @@ export default {
                 }
             ],
             "cancelAppRequest": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1502,7 +1515,7 @@ export default {
                 }
             ],
             "closeAppRequest": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1511,7 +1524,7 @@ export default {
                 }
             ],
             "completeApplication": [
-                103,
+                104,
                 {
                     "applicationId": [
                         62,
@@ -1520,7 +1533,7 @@ export default {
                 }
             ],
             "completeRequest": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1529,7 +1542,7 @@ export default {
                 }
             ],
             "completeReview": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1538,7 +1551,7 @@ export default {
                 }
             ],
             "createAnnouncement": [
-                102,
+                103,
                 {
                     "announcement": [
                         24,
@@ -1550,10 +1563,10 @@ export default {
                 }
             ],
             "createAppRequest": [
-                103,
+                104,
                 {
                     "login": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "periodId": [
@@ -1566,10 +1579,10 @@ export default {
                 }
             ],
             "createPeriod": [
-                106,
+                107,
                 {
                     "copyPeriodId": [
-                        101
+                        102
                     ],
                     "period": [
                         86,
@@ -1581,7 +1594,7 @@ export default {
                 }
             ],
             "deleteAnnouncement": [
-                107,
+                108,
                 {
                     "announcementId": [
                         62,
@@ -1599,7 +1612,7 @@ export default {
                 }
             ],
             "deletePeriod": [
-                107,
+                108,
                 {
                     "periodId": [
                         62,
@@ -1608,7 +1621,7 @@ export default {
                 }
             ],
             "markPeriodReviewed": [
-                106,
+                107,
                 {
                     "periodId": [
                         62,
@@ -1619,8 +1632,20 @@ export default {
                     ]
                 }
             ],
+            "reclaimFromApplicant": [
+                104,
+                {
+                    "appRequestId": [
+                        62,
+                        "ID!"
+                    ],
+                    "discardChanges": [
+                        48
+                    ]
+                }
+            ],
             "reopenAppRequest": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1629,7 +1654,7 @@ export default {
                 }
             ],
             "reopenApplication": [
-                103,
+                104,
                 {
                     "applicationId": [
                         62,
@@ -1638,7 +1663,7 @@ export default {
                 }
             ],
             "requestCorrections": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1647,14 +1672,14 @@ export default {
                 }
             ],
             "rescind": [
-                103,
+                104,
                 {
                     "applicationId": [
                         62,
                         "ID!"
                     ],
                     "reason": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "validateOnly": [
@@ -1663,14 +1688,14 @@ export default {
                 }
             ],
             "restore": [
-                103,
+                104,
                 {
                     "applicationId": [
                         62,
                         "ID!"
                     ],
                     "reason": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "validateOnly": [
@@ -1679,7 +1704,7 @@ export default {
                 }
             ],
             "returnToApplicant": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1688,7 +1713,7 @@ export default {
                 }
             ],
             "returnToNonBlocking": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1697,7 +1722,7 @@ export default {
                 }
             ],
             "returnToOffer": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1706,7 +1731,7 @@ export default {
                 }
             ],
             "returnToReview": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1715,7 +1740,7 @@ export default {
                 }
             ],
             "reverseWorkflow": [
-                103,
+                104,
                 {
                     "applicationId": [
                         62,
@@ -1755,7 +1780,7 @@ export default {
                 }
             ],
             "roleDelete": [
-                107,
+                108,
                 {
                     "roleId": [
                         62,
@@ -1805,7 +1830,7 @@ export default {
                 }
             ],
             "submitAppRequest": [
-                103,
+                104,
                 {
                     "appRequestId": [
                         62,
@@ -1814,7 +1839,7 @@ export default {
                 }
             ],
             "togglePersistence": [
-                105,
+                106,
                 {
                     "noteId": [
                         62,
@@ -1823,7 +1848,7 @@ export default {
                 }
             ],
             "updateAnnouncement": [
-                102,
+                103,
                 {
                     "announcement": [
                         24,
@@ -1839,14 +1864,14 @@ export default {
                 }
             ],
             "updateConfiguration": [
-                104,
+                105,
                 {
                     "data": [
                         67,
                         "JsonData!"
                     ],
                     "key": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "periodId": [
@@ -1859,10 +1884,10 @@ export default {
                 }
             ],
             "updateNote": [
-                105,
+                106,
                 {
                     "content": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "noteId": [
@@ -1872,7 +1897,7 @@ export default {
                 }
             ],
             "updatePeriod": [
-                106,
+                107,
                 {
                     "periodId": [
                         62,
@@ -1888,24 +1913,24 @@ export default {
                 }
             ],
             "updatePeriodRequirement": [
-                107,
+                108,
                 {
                     "disabled": [
                         48,
                         "Boolean!"
                     ],
                     "periodId": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "requirementKey": [
-                        101,
+                        102,
                         "String!"
                     ]
                 }
             ],
             "updatePrompt": [
-                103,
+                104,
                 {
                     "data": [
                         67,
@@ -1927,21 +1952,21 @@ export default {
                 }
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "MutationMessage": {
             "arg": [
-                101
+                102
             ],
             "message": [
-                101
+                102
             ],
             "type": [
                 73
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "MutationMessageType": {},
@@ -1956,7 +1981,7 @@ export default {
                 17
             ],
             "content": [
-                101
+                102
             ],
             "createdAt": [
                 60
@@ -1971,7 +1996,7 @@ export default {
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "NoteActions": {
@@ -1985,7 +2010,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Pagination": {
@@ -1996,7 +2021,7 @@ export default {
                 66
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PaginationInfoWithTotalItems": {
@@ -2016,7 +2041,7 @@ export default {
                 61
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PaginationResponse": {
@@ -2030,7 +2055,7 @@ export default {
                 77
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Period": {
@@ -2044,7 +2069,7 @@ export default {
                 60
             ],
             "code": [
-                101
+                102
             ],
             "configurations": [
                 51,
@@ -2058,7 +2083,7 @@ export default {
                 62
             ],
             "name": [
-                101
+                102
             ],
             "openDate": [
                 60
@@ -2076,7 +2101,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodActions": {
@@ -2090,7 +2115,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodFilters": {
@@ -2107,13 +2132,13 @@ export default {
                 60
             ],
             "codes": [
-                101
+                102
             ],
             "ids": [
                 62
             ],
             "names": [
-                101
+                102
             ],
             "openNow": [
                 48
@@ -2125,7 +2150,7 @@ export default {
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodProgram": {
@@ -2133,13 +2158,13 @@ export default {
                 83
             ],
             "applicantDescription": [
-                101
+                102
             ],
             "configuration": [
                 51
             ],
             "eligibilityDescription": [
-                101
+                102
             ],
             "enabled": [
                 48
@@ -2148,7 +2173,7 @@ export default {
                 62
             ],
             "navTitle": [
-                101
+                102
             ],
             "period": [
                 79
@@ -2157,13 +2182,13 @@ export default {
                 84
             ],
             "shortTitle": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodProgramActions": {
@@ -2171,7 +2196,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodProgramRequirement": {
@@ -2179,28 +2204,28 @@ export default {
                 51
             ],
             "description": [
-                101
+                102
             ],
             "enabled": [
                 48
             ],
             "key": [
-                101
+                102
             ],
             "navTitle": [
-                101
+                102
             ],
             "prompts": [
                 85
             ],
             "title": [
-                101
+                102
             ],
             "type": [
-                99
+                100
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodPrompt": {
@@ -2208,22 +2233,22 @@ export default {
                 51
             ],
             "description": [
-                101
+                102
             ],
             "key": [
-                101
+                102
             ],
             "navTitle": [
-                101
+                102
             ],
             "periodId": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodUpdate": {
@@ -2234,16 +2259,16 @@ export default {
                 60
             ],
             "code": [
-                101
+                102
             ],
             "name": [
-                101
+                102
             ],
             "openDate": [
                 60
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PeriodWorkflowStage": {
@@ -2251,58 +2276,58 @@ export default {
                 48
             ],
             "key": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "Program": {
             "applicantDescription": [
-                101
+                102
             ],
             "eligibilityDescription": [
-                101
+                102
             ],
             "key": [
                 62
             ],
             "navTitle": [
-                101
+                102
             ],
             "shortTitle": [
-                101
+                102
             ],
             "title": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ProgramFilters": {
             "keys": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PromptFieldReason": {
             "fields": [
-                101
+                102
             ],
             "message": [
-                101
+                102
             ],
             "status": [
-                98
+                99
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PromptStatusReason": {
@@ -2313,16 +2338,16 @@ export default {
                 90
             ],
             "programName": [
-                101
+                102
             ],
             "status": [
-                98
+                99
             ],
             "statusReason": [
-                101
+                102
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "PromptVisibility": {},
@@ -2356,7 +2381,7 @@ export default {
                         28
                     ],
                     "id": [
-                        101,
+                        102,
                         "String!"
                     ],
                     "paged": [
@@ -2365,10 +2390,10 @@ export default {
                 }
             ],
             "appRequestActivityActions": [
-                101,
+                102,
                 {
                     "id": [
-                        101,
+                        102,
                         "String!"
                     ]
                 }
@@ -2377,7 +2402,7 @@ export default {
                 17,
                 {
                     "id": [
-                        101,
+                        102,
                         "String!"
                     ]
                 }
@@ -2386,7 +2411,7 @@ export default {
                 63,
                 {
                     "categories": [
-                        101,
+                        102,
                         "[String!]"
                     ],
                     "for": [
@@ -2460,7 +2485,7 @@ export default {
                 }
             ],
             "scopes": [
-                101
+                102
             ],
             "userIndexes": [
                 63,
@@ -2471,29 +2496,30 @@ export default {
                 }
             ],
             "__typename": [
-                101
+                102
             ]
         },
+        "ReclaimOutcome": {},
         "RequirementBlame": {
             "fields": [
-                101
+                102
             ],
             "message": [
-                101
+                102
             ],
             "promptKey": [
-                101
+                102
             ],
             "status": [
-                98
+                99
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "RequirementPrompt": {
             "actions": [
-                96
+                97
             ],
             "answered": [
                 48
@@ -2511,18 +2537,18 @@ export default {
                 67,
                 {
                     "schemaVersion": [
-                        101
+                        102
                     ]
                 }
             ],
             "description": [
-                101
+                102
             ],
             "fetchedData": [
                 67,
                 {
                     "schemaVersion": [
-                        101
+                        102
                     ]
                 }
             ],
@@ -2539,19 +2565,19 @@ export default {
                 48
             ],
             "invalidatedByPromptKey": [
-                101
+                102
             ],
             "invalidatedReason": [
-                101
+                102
             ],
             "key": [
-                101
+                102
             ],
             "moot": [
                 48
             ],
             "navTitle": [
-                101
+                102
             ],
             "noDisplay": [
                 48
@@ -2563,7 +2589,7 @@ export default {
                 67,
                 {
                     "schemaVersion": [
-                        101
+                        102
                     ]
                 }
             ],
@@ -2571,7 +2597,7 @@ export default {
                 67,
                 {
                     "schemaVersion": [
-                        101
+                        102
                     ]
                 }
             ],
@@ -2579,13 +2605,13 @@ export default {
                 44
             ],
             "title": [
-                101
+                102
             ],
             "visibility": [
                 92
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "RequirementPromptActions": {
@@ -2596,7 +2622,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "RequirementPromptFilter": {
@@ -2613,7 +2639,7 @@ export default {
                 62
             ],
             "promptKeys": [
-                101
+                102
             ],
             "reachable": [
                 48
@@ -2622,7 +2648,7 @@ export default {
                 62
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "RequirementStatus": {},
@@ -2635,7 +2661,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "String": {},
@@ -2650,7 +2676,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ValidatedAppRequestResponse": {
@@ -2663,6 +2689,9 @@ export default {
             "messages": [
                 72
             ],
+            "reclaimOutcome": [
+                94
+            ],
             "statusReasons": [
                 91
             ],
@@ -2670,7 +2699,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ValidatedConfigurationResponse": {
@@ -2684,7 +2713,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ValidatedNoteResponse": {
@@ -2698,7 +2727,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ValidatedPeriodResponse": {
@@ -2712,7 +2741,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         },
         "ValidatedResponse": {
@@ -2723,7 +2752,7 @@ export default {
                 48
             ],
             "__typename": [
-                101
+                102
             ]
         }
     }

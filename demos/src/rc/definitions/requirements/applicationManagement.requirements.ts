@@ -1,5 +1,5 @@
 import { RequirementDefinition, RequirementStatus, RequirementType } from '@reqquest/api'
-import { AssessIncidentResponseData, IncidentResponseData, IncidentToolsData, OnCallRotationData, AssessMaintainSysDocumentationData, AssessSupportCommunicationData, AssessTechincalTroubleshootingData, MaintainSysDocumentationData, OptOutData, SupportCommunicationData, TechincalTroubleshootingData, RateFutureCareerPromptData } from '../models'
+import { AssessIncidentResponseData, IncidentResponseData, IncidentToolsData, OnCallRotationData, AssessMaintainSysDocumentationData, AssessSupportCommunicationData, AssessTechincalTroubleshootingData, MaintainSysDocumentationData, OptOutData, SupportCommunicationData, TechincalTroubleshootingData, RateFutureCareerPromptData, EvidenceAutomationPromptData } from '../models'
 
 export const application_management_opt_out_req: RequirementDefinition = {
   type: RequirementType.QUALIFICATION,
@@ -176,6 +176,27 @@ export const operations_career_rating_req: RequirementDefinition = {
     if (!config?.waitForOperationsRating) return { status: RequirementStatus.NOT_APPLICABLE }
     const rating = data['rate_future_career_prompt'] as RateFutureCareerPromptData | undefined
     if (rating?.scoreInterestInCareer == null) return { status: RequirementStatus.PENDING, reason: 'Waiting on the Operations & Infrastructure career rating' }
+    return { status: RequirementStatus.MET }
+  }
+}
+
+/**
+ * Reverse-lock lab: with operations_career_rating_req above and the shared recommendation-letter assessment, this makes
+ * every reviewer question of Operations & Infrastructure one that this program also reads. A program that is review
+ * complete locks the answers it read, for the whole request, so while this program is review complete "Edit answers" on
+ * Operations & Infrastructure would open nothing: the API refuses that reverse and the reviewer can ask for it to happen
+ * once this program is reopened. Nothing is shown or asked here, and it never holds this program back.
+ */
+export const operations_automation_assessment_req: RequirementDefinition = {
+  type: RequirementType.APPROVAL,
+  key: 'operations_automation_assessment_req',
+  title: 'Operations automation assessment on file',
+  navTitle: 'Operations automation assessment',
+  description: 'Notes whether the Operations & Infrastructure reviewer has assessed the applicant\'s automation evidence',
+  promptKeysNoDisplay: [{ key: 'evidence_automation_prompt', gate: false }],
+  resolve: (data, config) => {
+    const assessment = data['evidence_automation_prompt'] as EvidenceAutomationPromptData | undefined
+    if (assessment?.appropriateAutomation == null) return { status: RequirementStatus.NOT_APPLICABLE }
     return { status: RequirementStatus.MET }
   }
 }

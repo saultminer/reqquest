@@ -17,6 +17,8 @@ export interface ApplicationRow {
   computedAwaitingCorrection: 0 | 1
   ineligiblePreSubmit: 0 | 1
   workflowStage: string
+  reverseRequestedAt?: Date | null
+  computedReverseBlockedBy?: string | null
   appRequestStatus: AppRequestStatusDB
   appRequestComputedStatus: AppRequestStatus
   appRequestPhase: AppRequestPhase
@@ -47,7 +49,7 @@ export async function clearIneligiblePreSubmit (appRequestId: number, tdb: Query
 }
 
 export async function clearWorkflowStages (appRequestId: number, tdb: Queryable = db) {
-  await tdb.update('UPDATE applications SET workflowStage = NULL WHERE appRequestId = ?', [appRequestId])
+  await tdb.update('UPDATE applications SET workflowStage = NULL, reverseRequestedAt = NULL WHERE appRequestId = ?', [appRequestId])
 }
 
 async function getApplicationRows (filter: ApplicationFilter, tdb: Queryable) {
@@ -55,7 +57,7 @@ async function getApplicationRows (filter: ApplicationFilter, tdb: Queryable) {
   const whereClause = where.length > 0 ? `WHERE (${where.join(') AND (')})` : ''
   return await tdb.getall<ApplicationRow>(`
     SELECT a.id, a.appRequestId, ar.periodId, a.programKey, a.evaluationOrder, ar.userId, a.computedStatus, a.computedStatusReason, a.computedPhase,
-      a.computedIneligiblePhase, a.computedAwaitingCorrection, a.ineligiblePreSubmit, a.workflowStage,
+      a.computedIneligiblePhase, a.computedAwaitingCorrection, a.ineligiblePreSubmit, a.workflowStage, a.reverseRequestedAt, a.computedReverseBlockedBy,
       a.rescindedStatus, a.rescindedReason, a.restoredReason,
       ar.status AS appRequestStatus, ar.phase AS appRequestPhase, ar.computedStatus AS appRequestComputedStatus,
       pc.data AS programLabels
@@ -114,12 +116,13 @@ export function applicationComputedRow (application: Application) {
     computedStatusReason: application.statusReason ?? null,
     computedPhase: application.phase,
     computedIneligiblePhase: application.ineligiblePhase ?? null,
-    computedAwaitingCorrection: application.awaitingCorrection ? 1 : 0
+    computedAwaitingCorrection: application.awaitingCorrection ? 1 : 0,
+    computedReverseBlockedBy: application.reverseBlockedByIds.length ? JSON.stringify(application.reverseBlockedByIds) : null
   }
 }
 
 export async function updateApplicationsComputed (applications: Application[], db: Queryable) {
-  await bulkUpdateById(db, 'applications', ['computedStatus', 'computedStatusReason', 'computedPhase', 'computedIneligiblePhase', 'computedAwaitingCorrection'], applications.map(applicationComputedRow))
+  await bulkUpdateById(db, 'applications', ['computedStatus', 'computedStatusReason', 'computedPhase', 'computedIneligiblePhase', 'computedAwaitingCorrection', 'computedReverseBlockedBy'], applications.map(applicationComputedRow))
 }
 
 export async function rescindApplication (applicationId: string, reason: string, tdb: Queryable = db) {
@@ -172,7 +175,11 @@ export async function advanceWorkflow (applicationId: string, tdb: Queryable = d
     } else toPhase = ApplicationPhase.COMPLETE
   }
 
-  await tdb.update('UPDATE applications SET computedPhase = ?, workflowStage = ? WHERE id = ?', [toPhase, toStage?.stageKey, applicationId])
+  await tdb.update('UPDATE applications SET computedPhase = ?, workflowStage = ?, reverseRequestedAt = NULL WHERE id = ?', [toPhase, toStage?.stageKey, applicationId])
+}
+
+export async function setReverseRequested (applicationId: string, requested: boolean, tdb: Queryable = db) {
+  await tdb.update(`UPDATE applications SET reverseRequestedAt = ${requested ? 'NOW()' : 'NULL'} WHERE id = ?`, [applicationId])
 }
 
 /**
@@ -219,5 +226,5 @@ export async function reverseWorkflow (applicationId: string, tdb: Queryable = d
     : blocking.findIndex(stage => stage.stageKey === application.workflowStageKey)
   const toStage: PeriodWorkflowRow | undefined = currIdx > 0 ? blocking[currIdx - 1] : undefined
   const toPhase = toStage ? ApplicationPhase.WORKFLOW_BLOCKING : ApplicationPhase.APPROVAL
-  await tdb.update('UPDATE applications SET computedPhase = ?, workflowStage = ? WHERE id = ?', [toPhase, toStage?.stageKey, applicationId])
+  await tdb.update('UPDATE applications SET computedPhase = ?, workflowStage = ?, reverseRequestedAt = NULL WHERE id = ?', [toPhase, toStage?.stageKey, applicationId])
 }

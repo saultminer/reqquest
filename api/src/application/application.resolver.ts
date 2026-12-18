@@ -1,5 +1,5 @@
 import { Arg, Ctx, FieldResolver, ID, Mutation, Resolver, Root } from 'type-graphql'
-import { ApplicationActions, Application, RQContext, ApplicationRequirementService, ApplicationRequirement, ApplicationService, ValidatedAppRequestResponse, PeriodWorkflowStage, ProgramService, AppRequestStatusDB, AppRequestPhase, ApplicationStatus, IneligiblePhases } from '../internal.js'
+import { ApplicationActions, Application, RQContext, ApplicationRequirementService, ApplicationRequirement, ApplicationService, ValidatedAppRequestResponse, PeriodWorkflowStage, ProgramService, AppRequestStatusDB, AppRequestPhase, ApplicationStatus, IneligiblePhases, ReverseBlocker } from '../internal.js'
 
 @Resolver(of => Application)
 export class ApplicationResolver {
@@ -49,6 +49,22 @@ export class ApplicationResolver {
     return await ctx.svc(ApplicationService).getPreviousWorkflowStage(application)
   }
 
+  @FieldResolver(returns => [ReverseBlocker], { description: 'Programs on this appRequest whose locked answers cover every question that reversing this application would reopen, so that reverseWorkflow is refused. An answer shared between programs stays locked for as long as any of them has released a result that rests on it. Lists only the programs the current user may view as a reviewer; see reverseHiddenBlockers for the rest. Empty when the application can be reversed, and for non-reviewers.' })
+  async reverseBlockedBy (@Ctx() ctx: RQContext, @Root() application: Application) {
+    const { visible } = await ctx.svc(ApplicationService).getReverseBlockers(application)
+    return visible.map(a => ({ programKey: a.programKey, title: a.title }))
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'True when at least one program blocking the reverse of this application is one the current user may not view, and so is not named in reverseBlockedBy.' })
+  async reverseHiddenBlockers (@Ctx() ctx: RQContext, @Root() application: Application) {
+    return (await ctx.svc(ApplicationService).getReverseBlockers(application)).hidden
+  }
+
+  @FieldResolver(returns => Boolean, { description: 'True when a reviewer has asked for this application to be reversed as soon as the programs blocking it are reopened (setReversePending). The application keeps its phase until then. Always false for non-reviewers.' })
+  reversePending (@Ctx() ctx: RQContext, @Root() application: Application) {
+    return application.reverseRequested && ctx.svc(ApplicationService).mayViewAsReviewer(application)
+  }
+
   @FieldResolver(returns => ApplicationActions)
   actions (@Root() application: Application) {
     return application
@@ -72,6 +88,11 @@ export class ApplicationResolver {
   @Mutation(returns => ValidatedAppRequestResponse, { description: 'Moves the application back to the previous blocking workflow stage. Non-blocking workflow stages are excluded from the reverse order, so this only steps back through the blocking workflow during the review (SUBMITTED) phase.  If no blocking then moved to APPROVAL' })
   async reverseWorkflow (@Ctx() ctx: RQContext, @Arg('applicationId', type => ID) applicationId: string) {
     return await ctx.svc(ApplicationService).reverseWorkflow(applicationId)
+  }
+
+  @Mutation(returns => ValidatedAppRequestResponse, { description: 'Asks for (pending true) or stops asking for (pending false) the application to be reversed automatically once the programs in reverseBlockedBy are reopened. Use it when reverseWorkflow is refused because another program holds the questions: the application stays where it is, the applicant is not notified, and the reverse happens in the same request that unlocks the last of those questions. Requires the reverseWorkflow action; asking requires the application to be blocked.' })
+  async setReversePending (@Ctx() ctx: RQContext, @Arg('applicationId', type => ID) applicationId: string, @Arg('pending') pending: boolean) {
+    return await ctx.svc(ApplicationService).setReversePending(applicationId, pending)
   }
 
   @Mutation(returns => ValidatedAppRequestResponse, { description: 'Rescinds the approved and/or accepted application.' })

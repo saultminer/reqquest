@@ -44,6 +44,28 @@ export function programCompletionText (title: string, state: ProgramCompletionSt
   }
 }
 
+function joinNames (names: string[]) {
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? ''
+}
+
+export function reverseBlockerText (programTitle: string, names: string[], hidden: boolean, fromCompletionPanel = false) {
+  // the "Complete program tasks" panel calls the program complete, the review sections call it review complete
+  const kept = fromCompletionPanel ? 'complete' : 'review complete'
+  const quoted = names.map(name => `"${name}"`)
+  if (hidden) quoted.push(quoted.length ? 'a program you do not have access to' : 'another program, which you do not have access to')
+  const blockers = joinNames(quoted)
+  const several = quoted.length > 1
+  return {
+    blockers,
+    confirmTitle: `"${programTitle}" cannot be edited yet`,
+    keepText: fromCompletionPanel ? 'Keep program complete' : 'Keep review complete',
+    kept,
+    confirmBody: `These questions are also used by ${blockers}, which ${several ? 'are' : 'is'} review complete, so they stay locked until ${several ? 'those programs are' : 'that program is'} reopened. ` +
+      `You can keep "${programTitle}" ${kept}, or have it return to 'In review' on its own as soon as ${several ? 'they are' : 'it is'} reopened. The applicant is not notified either way.`,
+    pending: `Edit pending. This program returns to 'In review' when ${blockers} ${several ? 'are' : 'is'} reopened.`
+  }
+}
+
 export function programCorrectionsText (outstanding: { state: string }[], released: boolean) {
   const count = outstanding.length
   if (!count) return ''

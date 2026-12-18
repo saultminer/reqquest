@@ -5,7 +5,7 @@
   import Edit from 'carbon-icons-svelte/lib/Edit.svelte'
   import SidePanelOpenFilled from 'carbon-icons-svelte/lib/SidePanelOpenFilled.svelte'
   import { enumPromptVisibility, enumRequirementStatus, enumRequirementType, PromptIndicators, statusReasonsToFeedback, statusReasonsToFieldFeedback, phaseChangeSuccessMessage, type PhaseChangeMutations, type StatusReason } from '@reqquest/ui'
-  import { sharedPromptBlockers, programCorrectionsText, correctionReturnSummary, isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, isProgramComplete, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
+  import { sharedPromptBlockers, programCorrectionsText, reverseBlockerText, correctionReturnSummary, isInlineReviewerEditPrompt, isDisplayablePrompt, hasDisplayablePrompts, RenderDisplayComponent, applicantRequirementTypes, reviewerRequirementTypes, isProgramComplete, api, getApplicationStatusInfo, PromptSaveQueue, type BasicRequestData } from '$internal'
   import { confirmationStore, FormInlineNotification, Panel, PanelFormDialog, TagSet, UISHELL_STICKY_CONTEXT, type UIShellStickyStore } from '@txstate-mws/carbon-svelte'
   import { InlineNotification, Select, SelectItem, Tooltip } from 'carbon-components-svelte'
   import { uiRegistry } from '$local';
@@ -271,7 +271,40 @@
     }
   }
 
+  $: reverseBlocked = application.reverseBlockedBy.length > 0 || application.reverseHiddenBlockers
+  $: reverseBlockerWording = reverseBlockerText(application.title, application.reverseBlockedBy.map(blocker => blocker.title), application.reverseHiddenBlockers, finalReverse)
+  $: reversePendingLinks = application.reverseBlockedBy.map(blocker => ({ title: blocker.title, href: resolve(`/requests/${appRequest.id}/approve/${blocker.programKey}`) }))
+
+  async function setReversePending (pending: boolean) {
+    loading = true
+    const response = await api.setReversePending(application.id, pending)
+    await invalidateAll()
+    loading = false
+    if (!response.success) {
+      toasts.add({
+        type: 'error',
+        title: pending ? 'Could not request the edit' : 'Could not cancel the edit request',
+        message: response.messages.map(m => m.message).join('\n') || 'An unknown error occurred.'
+      })
+    } else {
+      toasts.add({
+        type: 'success',
+        message: pending
+          ? `"${application.title}" stays ${reverseBlockerWording.kept} and returns to 'In review' when ${reverseBlockerWording.blockers} ${application.reverseBlockedBy.length + (application.reverseHiddenBlockers ? 1 : 0) > 1 ? 'are' : 'is'} reopened.`
+          : `Edit request cancelled. "${application.title}" stays ${reverseBlockerWording.kept}.`
+      })
+    }
+  }
+
   async function reverseWorkflow () {
+    if (application.reversePending) return await setReversePending(false)
+    if (reverseBlocked) {
+      const wait = await confirmationStore.confirm(reverseBlockerWording.confirmBody, { title: reverseBlockerWording.confirmTitle, yesText: 'Reopen when available', noText: reverseBlockerWording.keepText })
+      if (wait) await setReversePending(true)
+      return
+    }
+    // programs that were only waiting for this one go back to review with it
+    const waiting = appRequest.applications.filter(a => a.id !== application.id && a.reversePending)
     loading = true
     const response = await api.reverseWorkflow(application.id)
     await invalidateAll()
@@ -283,9 +316,10 @@
         message: response.messages.map(m => m.message).join('\n') || 'An unknown error occurred.'
       })
     } else {
+      const reopened = waiting.filter(before => appRequest.applications.some(a => a.id === before.id && !a.reversePending && a.phase !== before.phase))
       toasts.add({
         type: 'success',
-        message: 'Application workflow reversed.'
+        message: 'Application workflow reversed.' + reopened.map(a => ` "${a.title}" also returned to 'In review', as requested.`).join('')
       })
     }
   }
@@ -662,9 +696,17 @@
           <!-- the advance that lands on 'Review complete' releases the result to the applicant, so it is named for that -->
           <Button size="small" on:click={advanceWorkflow}>{finalToReviewComplete ? 'Mark review complete' : 'Mark complete'}</Button>
         {:else if application.actions?.reverseWorkflow && !finalReverse && section.key === reverseTarget}
-          <Button kind='secondary' size="small" on:click={reverseWorkflow}>Edit answers</Button>
+          <Button kind='secondary' size="small" on:click={reverseWorkflow}>{application.reversePending ? 'Cancel edit request' : 'Edit answers'}</Button>
         {/if}
       </div>
+      {#if application.reversePending && application.actions?.reverseWorkflow && !finalReverse && section.key === reverseTarget}
+        <p class="reverse-pending" role="status">
+          {reverseBlockerWording.pending}
+          {#each reversePendingLinks as link (link.href)}
+            <a class="bx--link" href={link.href}>Open {link.title}</a>
+          {/each}
+        </p>
+      {/if}
     {/if}
   </Panel>
   </div>
@@ -675,6 +717,9 @@
   state={completionState}
   canComplete={selfClosing ? finalAdvance || finalCompleteReview : !!application.actions?.completeApplication}
   canReopen={selfClosing ? finalReverse : !!application.actions?.reopenApplication}
+  reopenLabel={finalReverse && application.reversePending ? 'Cancel edit request' : 'Edit program'}
+  pendingText={finalReverse && application.reversePending ? reverseBlockerWording.pending : ''}
+  pendingLinks={finalReverse && application.reversePending ? reversePendingLinks : []}
   requiredCount={requiredAnswerCount}
   blockers={completionBlockers}
   correctionsText={completionCorrectionsText}
@@ -742,6 +787,17 @@
 {/if}
 
 <style>
+  .reverse-pending {
+    margin-top: 0.5rem;
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--cds-text-secondary, #525252);
+  }
+  .reverse-pending :global(a.bx--link) {
+    font-size: inherit;
+    text-decoration: underline;
+    margin-left: 0.5rem;
+  }
   .review-with-outline {
     display: flex;
     align-items: flex-start;

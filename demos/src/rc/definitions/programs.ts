@@ -101,7 +101,8 @@ const project_management: ProgramDefinition = {
     'organization_req',
     'assess_organization_req',
     'reccomendation_letter_req',
-    'assess_reccomendation_lettern_req'
+    'assess_reccomendation_lettern_req',
+    'software_second_review_on_file_req'
   ],
   workflowStages: [
     overrideGpaWarningWorkflow
@@ -125,7 +126,8 @@ const application_management_support: ProgramDefinition = {
     'incident_response_req',
     'on_call_rotation_req',
     'assess_incident_response_req',
-    'operations_career_rating_req'
+    'operations_career_rating_req',
+    'operations_automation_assessment_req'
   ],
   workflowStages: [
     overrideGpaWarningWorkflow

@@ -1,5 +1,5 @@
 import { OneToManyLoader, PrimaryKeyLoader } from 'dataloader-factory'
-import { rescindApplication, restoreApplication, advanceWorkflow, completeApplication, reopenApplication, completeRequestIfFinished, AUTO_COMPLETED_REQUEST, isPresubmissionIneligible, nonBlockingSunsetReached, appConfig, Application, ApplicationPhase, ApplicationRescindedStatus, ApplicationStatus, AppRequest, AppRequestPhase, AppRequestService, AppRequestStatus, IneligiblePhases, AppRequestStatusDB, appRequestTransaction, AuthService, evaluateAppRequest, getApplications, PeriodWorkflowStage, programRegistry, ProgramService, reverseWorkflow, ValidatedAppRequestResponse, WorkflowStage } from '../internal.js'
+import { rescindApplication, restoreApplication, advanceWorkflow, completeApplication, reopenApplication, setReverseRequested, completeRequestIfFinished, AUTO_COMPLETED_REQUEST, isPresubmissionIneligible, nonBlockingSunsetReached, appConfig, Application, ApplicationPhase, ApplicationRescindedStatus, ApplicationStatus, AppRequest, AppRequestPhase, AppRequestService, AppRequestStatus, IneligiblePhases, AppRequestStatusDB, appRequestTransaction, AuthService, evaluateAppRequest, getApplications, PeriodWorkflowStage, programRegistry, ProgramService, reverseWorkflow, ValidatedAppRequestResponse, WorkflowStage } from '../internal.js'
 import { BaseService } from '@txstate-mws/graphql-server'
 import { isBlank } from 'txstate-utils'
 import { applicationPhaseNotifications, applicationBenefitRescindRestoreNotifications } from '../util/notifications.js'
@@ -213,6 +213,20 @@ export class ApplicationService extends AuthService<Application> {
     return !currentStage?.nonBlocking
   }
 
+  async getReverseBlockers (application: Application) {
+    if (!application.reverseBlockedByIds.length || !this.mayViewAsReviewer(application)) return { visible: [] as Application[], hidden: false }
+    const blockers = (await getApplications({ appRequestIds: [application.appRequestId] })).filter(a => application.reverseBlockedByIds.includes(a.id))
+    const visible = blockers.filter(a => this.mayViewAsReviewer(a))
+    return { visible, hidden: visible.length < blockers.length }
+  }
+
+  protected async reverseBlockerNames (application: Application) {
+    const { visible, hidden } = await this.getReverseBlockers(application)
+    const names = visible.map(a => a.title)
+    if (hidden) names.push(names.length ? 'a program you do not have access to' : 'another program')
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? 'another program'
+  }
+
   mayRescindApplication (application: Application) {
     if (application.closed || application.rescindedStatus === ApplicationRescindedStatus.RESCINDED) return false // prevent rescinding if application is closed or already rescinded
     if (![ApplicationPhase.REVIEW_COMPLETE, ApplicationPhase.ACCEPTANCE, ApplicationPhase.READY_TO_ACCEPT,
@@ -344,6 +358,15 @@ export class ApplicationService extends AuthService<Application> {
     const [application] = await getApplications({ ids: [applicationId] })
     if (!application) throw new Error(`Application not found: ${applicationId}`)
     if (!this.mayReverseWorkflow(application)) throw new Error('You may not reverse this application to a previous stage.')
+    // every question the reverse would reopen is locked by another program: reversing would open nothing, and completing the
+    // review again would notify the applicant a second time. setReversePending is the way to wait for those programs instead.
+    if (application.reverseBlockedByIds.length) {
+      const refused = new ValidatedAppRequestResponse()
+      refused.addMessage(`${application.title} cannot be edited yet. Its questions are also used by ${await this.reverseBlockerNames(application)}, and stay locked until that is reopened.`)
+      return refused
+    }
+    // the applications waiting on this one, read before the reverse lets evaluation send them back to review
+    const waiting = (await getApplications({ appRequestIds: [application.appRequestId] })).filter(a => a.id !== application.id && a.reverseRequested)
     await appRequestTransaction(application.appRequestInternalId, async db => {
       await reverseWorkflow(application.id, db)
       await evaluateAppRequest(application.appRequestInternalId, db)
@@ -352,9 +375,46 @@ export class ApplicationService extends AuthService<Application> {
     const resp = new ValidatedAppRequestResponse({ success: true, messages: [] })
     resp.appRequest = await this.svc(AppRequestService).findByInternalId(application.appRequestInternalId)
     const newApplication = (await this.findByInternalId(application.internalId))!
+    // evaluation reversed the applications that were only waiting for this one. Each gets the record and hook its own reverse would have had
+    for (const before of waiting) {
+      const [after] = await getApplications({ ids: [before.id] })
+      if (!after || after.reverseRequested || (after.phase === before.phase && after.workflowStageKey === before.workflowStageKey)) continue
+      await this.svc(AppRequestService).recordActivity(resp.appRequest!.internalId, 'Reversed', { description: `${before.navTitle} workflow to ${programRegistry.getWorkflowStageByKey(after.workflowStageKey)?.title ?? 'review'}, as requested, now that its questions are no longer locked by another program` })
+      if (before.phase !== after.phase) await appConfig.hooks?.applicationPhase?.(this.ctx, resp.appRequest!, after.programKey, before.phase)
+    }
     await this.svc(AppRequestService).recordActivity(resp.appRequest!.internalId, 'Reversed', { description: `${application.navTitle} workflow from ${programRegistry.getWorkflowStageByKey(application.workflowStageKey)?.title ?? (application.appRequestPhase === AppRequestPhase.SUBMITTED ? 'review complete' : 'completion')} to ${programRegistry.getWorkflowStageByKey(newApplication.workflowStageKey)?.title ?? 'review'}` })
     if (resp.appRequest?.status !== application.appRequestComputedStatus) await appConfig.hooks?.appRequestStatus?.(this.ctx, resp.appRequest!, application.appRequestComputedStatus)
     if (application.phase !== newApplication.phase) await appConfig.hooks?.applicationPhase?.(this.ctx, resp.appRequest!, newApplication.programKey, application.phase)
+    return resp
+  }
+
+  /**
+   * Ask for, or stop asking for, the application to be reversed as soon as the programs locking its questions are
+   * reopened. The application keeps its phase in the meantime, so nothing is released to or withdrawn from the applicant.
+   * The activity log never names the blocking programs: it is read by people who may not be able to see them.
+   */
+  async setReversePending (applicationId: string, pending: boolean) {
+    const [application] = await getApplications({ ids: [applicationId] })
+    if (!application) throw new Error(`Application not found: ${applicationId}`)
+    if (!this.mayReverseWorkflow(application)) throw new Error('You may not reverse this application to a previous stage.')
+    if (pending && !application.reverseBlockedByIds.length) {
+      const refused = new ValidatedAppRequestResponse()
+      refused.addMessage(`${application.title} can be edited now. Nothing is holding its questions.`)
+      return refused
+    }
+    if (pending !== application.reverseRequested) {
+      await appRequestTransaction(application.appRequestInternalId, async db => {
+        await setReverseRequested(application.id, pending, db)
+      })
+      this.loaders.clear()
+      await this.svc(AppRequestService).recordActivity(application.appRequestInternalId, pending ? 'Requested' : 'Cancelled', {
+        description: pending
+          ? `${application.navTitle} to return to review when its questions are no longer locked by another program`
+          : `Request for ${application.navTitle} to return to review when its questions are unlocked`
+      })
+    }
+    const resp = new ValidatedAppRequestResponse({ success: true, messages: [] })
+    resp.appRequest = await this.svc(AppRequestService).findByInternalId(application.appRequestInternalId)
     return resp
   }
 }

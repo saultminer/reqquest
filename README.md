@@ -157,6 +157,25 @@ to publish the results to the applicant.
   every application is then REVIEW_COMPLETE (or COMPLETE), the review is completed automatically as well and the
   request moves into acceptance, non-blocking workflow or completion with no reviewer involved.
 
+### Editing a program after its review is complete
+
+A reviewer can send a program back to review ("Edit answers" / "Edit program", the `reverseWorkflow` mutation) to
+change its answers. Answers are shared across the request, though, and a program that is review complete locks every
+answer its released result rests on - including answers it only reads from another program (`promptKeysNoDisplay`).
+So if program B reads all of program A's reviewer questions and both are review complete, sending A back to review
+would open nothing.
+
+ReqQuest does not perform that reverse. It would leave A in review with nothing to edit, and completing A again would
+notify the applicant a second time about a result nobody could change. Instead the reviewer is told which program
+holds the questions and can either leave A review complete or ask for A to return to review as soon as that program
+is reopened (`setReversePending`). While waiting, A stays review complete and the applicant sees no change; the
+reviewer can cancel the request at any time. Reopening B then sends A back to review in the same step. B is never
+reopened automatically.
+
+A program that shares only some of its questions is not held this way - the reverse goes ahead and opens the
+questions that are free. A blocking program is named only to reviewers who are allowed to view it; others are told
+that another program holds the questions, and the activity log never names it.
+
 ## Acceptance (optional, performed by the applicant)
 
 8. ACCEPTANCE (optional) - In some projects, there may be an acceptance step where the approval

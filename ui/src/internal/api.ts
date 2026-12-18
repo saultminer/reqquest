@@ -808,6 +808,23 @@ class API extends APIBase {
     return this.mutationForDialog(response.reverseWorkflow)
   }
 
+  // ask for (or stop asking for) the application to return to review once the programs locking its questions are reopened
+  async setReversePending (applicationId: string, pending: boolean) {
+    const response = await this.client.mutation({
+      __name: 'SetReversePending',
+      setReversePending: {
+        __args: { applicationId, pending },
+        success: true,
+        messages: {
+          message: true,
+          type: true,
+          arg: true
+        }
+      }
+    })
+    return this.mutationForDialog(response.setReversePending)
+  }
+
   async rescind (applicationId: string, reason: string, validateOnly?: boolean) {
     const response = await this.client.mutation({
       __name: 'Rescind',
@@ -1141,6 +1158,12 @@ class API extends APIBase {
             key: true,
             title: true
           },
+          reverseBlockedBy: {
+            programKey: true,
+            title: true
+          },
+          reverseHiddenBlockers: true,
+          reversePending: true,
           actions: {
             advanceWorkflow: true,
             reverseWorkflow: true,

@@ -436,6 +436,12 @@ export interface Application {
     rescindedStatus: (ApplicationRescindedStatus | null)
     /** The reason the application was restored after previously being rescinded */
     restoredReason: (Scalars['String'] | null)
+    /** Programs on this appRequest whose locked answers cover every question that reversing this application would reopen, so that reverseWorkflow is refused. An answer shared between programs stays locked for as long as any of them has released a result that rests on it. Lists only the programs the current user may view as a reviewer; see reverseHiddenBlockers for the rest. Empty when the application can be reversed, and for non-reviewers. */
+    reverseBlockedBy: ReverseBlocker[]
+    /** True when at least one program blocking the reverse of this application is one the current user may not view, and so is not named in reverseBlockedBy. */
+    reverseHiddenBlockers: Scalars['Boolean']
+    /** True when a reviewer has asked for this application to be reversed as soon as the programs blocking it are reopened (setReversePending). The application keeps its phase until then. Always false for non-reviewers. */
+    reversePending: Scalars['Boolean']
     /** The abbreviated name of the program this application is for, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
     shortTitle: Scalars['String']
     status: ApplicationStatus
@@ -769,6 +775,8 @@ export interface Mutation {
     roleUpdateGrant: AccessRoleValidatedResponse
     /** Set whether an applicant answer that a reviewer answer invalidated still has to be corrected. With NOT_REQUIRED or NEVER_RECEIVED the answer stays invalidated, so the correction remains on record, but it no longer holds any application, is not put to the applicant, and drops out of `correctionsOutstanding`; a targeted-corrections release left with nothing in it closes. The two differ only in what they record: the reviewer chose not to need the correction, or the applicant never supplied it. The setting survives a return to the applicant and a reclaim, and resets to REQUIRED whenever the invalidation is raised again or cleared. Only while the request is in review. */
     setCorrectionRequirement: ValidatedAppRequestResponse
+    /** Asks for (pending true) or stops asking for (pending false) the application to be reversed automatically once the programs in reverseBlockedBy are reopened. Use it when reverseWorkflow is refused because another program holds the questions: the application stays where it is, the applicant is not notified, and the reverse happens in the same request that unlocks the last of those questions. Requires the reverseWorkflow action; asking requires the application to be blocked. */
+    setReversePending: ValidatedAppRequestResponse
     /** Submit the app request. Applications whose program has no reviewer questions (no PREAPPROVAL or APPROVAL requirements) advance on their own into their first blocking workflow stage or to REVIEW_COMPLETE; when nothing is left to review, the review is completed automatically as well. Applications ruled out before submission (PREQUAL or QUALIFICATION) do not hold that back. */
     submitAppRequest: ValidatedAppRequestResponse
     /** Toggle an existing note's persistent status. */
@@ -1104,6 +1112,15 @@ export interface RequirementPromptActions {
 export type RequirementStatus = 'DISQUALIFYING' | 'MET' | 'NOT_APPLICABLE' | 'PENDING' | 'WARNING'
 
 export type RequirementType = 'ACCEPTANCE' | 'APPROVAL' | 'POSTQUAL' | 'PREAPPROVAL' | 'PREQUAL' | 'QUALIFICATION' | 'WORKFLOW'
+
+
+/** A program on the same appRequest whose locked answers keep another program from being reopened for editing. */
+export interface ReverseBlocker {
+    programKey: Scalars['String']
+    /** The title of the blocking program. */
+    title: Scalars['String']
+    __typename: 'ReverseBlocker'
+}
 
 export interface RoleActions {
     delete: Scalars['Boolean']
@@ -1745,6 +1762,12 @@ export interface ApplicationGenqlSelection{
     rescindedStatus?: boolean | number
     /** The reason the application was restored after previously being rescinded */
     restoredReason?: boolean | number
+    /** Programs on this appRequest whose locked answers cover every question that reversing this application would reopen, so that reverseWorkflow is refused. An answer shared between programs stays locked for as long as any of them has released a result that rests on it. Lists only the programs the current user may view as a reviewer; see reverseHiddenBlockers for the rest. Empty when the application can be reversed, and for non-reviewers. */
+    reverseBlockedBy?: ReverseBlockerGenqlSelection
+    /** True when at least one program blocking the reverse of this application is one the current user may not view, and so is not named in reverseBlockedBy. */
+    reverseHiddenBlockers?: boolean | number
+    /** True when a reviewer has asked for this application to be reversed as soon as the programs blocking it are reopened (setReversePending). The application keeps its phase until then. Always false for non-reviewers. */
+    reversePending?: boolean | number
     /** The abbreviated name of the program this application is for, for compact displays such as a dashboard column. Falls back to the title when no short title is set. */
     shortTitle?: boolean | number
     status?: boolean | number
@@ -2119,6 +2142,8 @@ export interface MutationGenqlSelection{
     setCorrectionRequirement?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID'], 
     /** The key of the invalidated applicant prompt. */
     promptKey: Scalars['String'], requirement: CorrectionRequirement} })
+    /** Asks for (pending true) or stops asking for (pending false) the application to be reversed automatically once the programs in reverseBlockedBy are reopened. Use it when reverseWorkflow is refused because another program holds the questions: the application stays where it is, the applicant is not notified, and the reverse happens in the same request that unlocks the last of those questions. Requires the reverseWorkflow action; asking requires the application to be blocked. */
+    setReversePending?: (ValidatedAppRequestResponseGenqlSelection & { __args: {applicationId: Scalars['ID'], pending: Scalars['Boolean']} })
     /** Submit the app request. Applications whose program has no reviewer questions (no PREAPPROVAL or APPROVAL requirements) advance on their own into their first blocking workflow stage or to REVIEW_COMPLETE; when nothing is left to review, the review is completed automatically as well. Applications ruled out before submission (PREQUAL or QUALIFICATION) do not hold that back. */
     submitAppRequest?: (ValidatedAppRequestResponseGenqlSelection & { __args: {appRequestId: Scalars['ID']} })
     /** Toggle an existing note's persistent status. */
@@ -2512,6 +2537,16 @@ export interface RequirementPromptFilter {
 answered?: (Scalars['Boolean'] | null),appRequestIds?: (Scalars['ID'][] | null),applicationIds?: (Scalars['ID'][] | null),ids?: (Scalars['ID'][] | null),promptKeys?: (Scalars['String'][] | null),
 /** When true only returns reachable prompts. */
 reachable?: (Scalars['Boolean'] | null),requirementIds?: (Scalars['ID'][] | null)}
+
+
+/** A program on the same appRequest whose locked answers keep another program from being reopened for editing. */
+export interface ReverseBlockerGenqlSelection{
+    programKey?: boolean | number
+    /** The title of the blocking program. */
+    title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
 
 export interface RoleActionsGenqlSelection{
     delete?: boolean | number
@@ -3044,6 +3079,14 @@ export interface ValidatedResponseGenqlSelection{
     export const isRequirementPromptActions = (obj?: { __typename?: any } | null): obj is RequirementPromptActions => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isRequirementPromptActions"')
       return RequirementPromptActions_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const ReverseBlocker_possibleTypes: string[] = ['ReverseBlocker']
+    export const isReverseBlocker = (obj?: { __typename?: any } | null): obj is ReverseBlocker => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isReverseBlocker"')
+      return ReverseBlocker_possibleTypes.includes(obj.__typename)
     }
     
 

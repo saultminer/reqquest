@@ -5,7 +5,7 @@ import {
   Application, applicationComputedRow, ApplicationPhase, ApplicationRequirement, ApplicationStatus, AppRequest, AppRequestPhase, appRequestPhaseReached,
   AppRequestStatus, AppRequestStatusDB, appRequestTransaction, deriveApplicationStatus, getAppRequestForEvaluation, appRequestComputedRow,
   getPeriodWorkflowStages, IneligiblePhases, nonBlockingSunsetReached, PeriodWorkflowStage, programRegistry, promptComputedRow, promptRegistry, PromptVisibility, RequirementPrompt,
-  requirementComputedRow, requirementRegistry, RequirementStatus, RequirementType, syncApplications, syncPromptRecords, syncRequirementRecords, updateAppRequestComputed,
+  requirementComputedRow, requirementRegistry, RequirementStatus, RequirementType, reverseWorkflow, setReverseRequested, syncApplications, syncPromptRecords, syncRequirementRecords, updateAppRequestComputed,
   updateApplicationsComputed, updatePromptComputed, updateRequirementComputed, type AppRequestData, type ProgramContext, type ProgramSelector, type ResolveResult
 } from '../internal.js'
 
@@ -115,6 +115,8 @@ interface RequestAccumulators {
    * after all applications are evaluated, because a shared prompt locked in one place is locked everywhere.
    */
   promptKeysLocked: Set<string>
+  /** the same locks by the application that placed them, which is what tells an application whose locks stand in the way of its own reverse */
+  lockedKeysByApplication: Map<string, Set<string>>
   /** applications where a reviewer has data on file, so the request-level rollup reads as in-progress rather than awaiting review */
   reviewStartedApplicationIds: Set<string>
 }
@@ -262,7 +264,7 @@ export async function tagAppRequest (appRequestInternalId: number, data: AppRequ
  * can react to phase transitions.
  */
 export async function evaluateAppRequest (appRequestInternalId: number, tdb?: Queryable) {
-  async function action (db: Queryable) {
+  async function action (db: Queryable, depth = 0) {
     const ctx = await loadEvaluationContext(appRequestInternalId, db)
     if (!ctx) return
 
@@ -274,15 +276,20 @@ export async function evaluateAppRequest (appRequestInternalId: number, tdb?: Qu
     const acc: RequestAccumulators = {
       promptsSeenInRequest: new Set(),
       promptKeysLocked: new Set(),
+      lockedKeysByApplication: new Map(),
       reviewStartedApplicationIds: new Set()
     }
     for (const application of ctx.applications) evaluateApplication(ctx, application, acc)
     applyPromptLocks(ctx.prompts, acc.promptKeysLocked)
+    stampReverseBlockers(ctx, acc)
 
     rollupAppRequest(ctx, acc)
     closeEmptyCorrectionsRelease(ctx)
 
     await persistEvaluation(ctx, db)
+    // a reverse a reviewer asked to wait for happens here, whatever it was that released the locks in its way. Each
+    // pass reverses at least one waiting application, so this ends; the phases reported are those from before the first pass
+    if (depth < ctx.applications.length && await firePendingReverses(ctx, db)) await action(db, depth + 1)
     return previousApplicationPhases
   }
 
@@ -320,6 +327,7 @@ export async function previewAppRequestEvaluation (appRequestInternalId: number,
   const acc: RequestAccumulators = {
     promptsSeenInRequest: new Set(),
     promptKeysLocked: new Set(),
+    lockedKeysByApplication: new Map(),
     reviewStartedApplicationIds: new Set()
   }
   for (const application of ctx.applications) evaluateApplication(ctx, application, acc)
@@ -483,10 +491,85 @@ function evaluateApplication (ctx: EvaluationContext, application: Application, 
   // Read from the stored statuses, because past review these requirements are no longer re-resolved.
   const reviewDisqualified = buckets.review.some(r => r.status === RequirementStatus.DISQUALIFYING)
   const reviewRequirements = new Set(buckets.review)
+  const ownLocks = new Set<string>()
+  acc.lockedKeysByApplication.set(application.id, ownLocks)
   for (const requirement of requirementsToLock(phase, application, buckets)) {
     if (reviewDisqualified && reviewRequirements.has(requirement) && requirement.status !== RequirementStatus.DISQUALIFYING) continue
-    for (const prompt of ctx.promptLookup[requirement.id] ?? []) acc.promptKeysLocked.add(prompt.key)
+    for (const prompt of ctx.promptLookup[requirement.id] ?? []) {
+      acc.promptKeysLocked.add(prompt.key)
+      ownLocks.add(prompt.key)
+    }
   }
+}
+
+function reversibleStageKeys (buckets: RequirementBuckets) {
+  const keys: string[] = []
+  for (const requirement of buckets.blockingWorkflow) {
+    const key = requirement.workflowStageKey
+    if (key && !keys.includes(key) && !programRegistry.getWorkflowStageByKey(key)?.nonBlocking) keys.push(key)
+  }
+  return keys
+}
+
+function reverseTargetRequirements (ctx: EvaluationContext, application: Application, buckets: RequirementBuckets) {
+  if (ctx.appRequest.phase !== AppRequestPhase.SUBMITTED) return undefined
+  if (![ApplicationPhase.WORKFLOW_BLOCKING, ApplicationPhase.REVIEW_COMPLETE, ApplicationPhase.READY_FOR_WORKFLOW].includes(application.phase)) return undefined
+  if (application.phase === ApplicationPhase.READY_FOR_WORKFLOW && !application.workflowStageKey) return undefined
+  if (programRegistry.getWorkflowStageByKey(application.workflowStageKey)?.nonBlocking) return undefined
+  const stageKeys = reversibleStageKeys(buckets)
+  const currentIndex = application.phase === ApplicationPhase.REVIEW_COMPLETE ? stageKeys.length : stageKeys.indexOf(application.workflowStageKey ?? '')
+  const targetStageKey = currentIndex > 0 ? stageKeys[currentIndex - 1] : undefined
+  return targetStageKey
+    ? buckets.blockingWorkflow.filter(r => r.workflowStageKey === targetStageKey)
+    : [...buckets.preapproval, ...buckets.approval]
+}
+
+// Stamp each application with the other applications that would leave its reverse with nothing to edit.
+function stampReverseBlockers (ctx: EvaluationContext, acc: RequestAccumulators) {
+  for (const application of ctx.applications) {
+    application.reverseBlockedByIds = []
+    const targets = reverseTargetRequirements(ctx, application, bucketRequirements(ctx, application))
+    if (!targets?.length) continue
+    const keys = new Set<string>()
+    for (const requirement of targets) {
+      const noDisplay = requirementRegistry.get(requirement.key)?.noDisplayPromptKeySet
+      for (const prompt of ctx.promptLookup[requirement.id] ?? []) {
+        if (noDisplay?.has(prompt.key) || prompt.visibility === PromptVisibility.UNREACHABLE) continue
+        keys.add(prompt.key)
+      }
+    }
+    if (!keys.size) continue
+    const blockers = new Set<string>()
+    let everyKeyHeld = true
+    for (const key of keys) {
+      let held = false
+      for (const other of ctx.applications) {
+        if (other.id === application.id || !acc.lockedKeysByApplication.get(other.id)?.has(key)) continue
+        held = true
+        blockers.add(other.id)
+      }
+      if (!held) {
+        everyKeyHeld = false
+        break
+      }
+    }
+    if (everyKeyHeld) application.reverseBlockedByIds = ctx.applications.filter(a => blockers.has(a.id)).map(a => a.id)
+  }
+}
+
+// Carry out the reverses reviewers asked to have happen when available
+async function firePendingReverses (ctx: EvaluationContext, db: Queryable) {
+  let reversed = false
+  for (const application of ctx.applications) {
+    if (!application.reverseRequested) continue
+    if (!reverseTargetRequirements(ctx, application, bucketRequirements(ctx, application))) {
+      await setReverseRequested(application.id, false, db)
+    } else if (!application.reverseBlockedByIds.length) {
+      await reverseWorkflow(application.id, db)
+      reversed = true
+    }
+  }
+  return reversed
 }
 
 function classifyEvaluationPhase (appRequest: AppRequest, application: Application, activeWorkflowStage: PeriodWorkflowStage | undefined): EvaluationPhase {

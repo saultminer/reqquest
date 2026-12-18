@@ -1,5 +1,5 @@
 import { RequirementDefinition, RequirementStatus, RequirementType } from '@reqquest/api'
-import { AssessAttentionDetailData, AssessCommunicationData, AssessOrganizationData, CommunicationData, OrganizationData, OptOutData } from '../models'
+import { AssessAttentionDetailData, AssessCommunicationData, AssessOrganizationData, CommunicationData, OrganizationData, OptOutData, ReviewSoftwarSecondEyesPromptData } from '../models'
 
 export const project_management_opt_out_req: RequirementDefinition = {
   type: RequirementType.QUALIFICATION,
@@ -94,6 +94,29 @@ export const assess_organization_req: RequirementDefinition = {
   resolve: (data, config) => {
     const writtenAutomationData = data['assess_organization_prompt'] as AssessOrganizationData
     if (writtenAutomationData?.demonstrateOrganization == null) return { status: RequirementStatus.PENDING }
+    return { status: RequirementStatus.MET }
+  }
+}
+
+/**
+ * Reverse-lock lab for a program whose review is finished from a section rather than the "Complete program tasks"
+ * panel. Software Development still has non-blocking workflow open, and from review complete its "Edit answers" steps
+ * back onto its one blocking stage, whose only question is the second reviewer score. This program reads that score,
+ * so while it is review complete the score is locked and Software Development's reverse would open nothing - the API
+ * refuses it and the reviewer can ask for it to happen once this program is reopened. Nothing is shown or asked here
+ * and it never holds this program back. Because the lock is real, complete Software Development's second review
+ * before completing this program.
+ */
+export const software_second_review_on_file_req: RequirementDefinition = {
+  type: RequirementType.APPROVAL,
+  key: 'software_second_review_on_file_req',
+  title: 'Software Development second review on file',
+  navTitle: 'Software second review',
+  description: 'Notes whether a second reviewer has scored the applicant for Software Development',
+  promptKeysNoDisplay: [{ key: 'reviewer_software_development_second_eyes_prompt', gate: false }],
+  resolve: (data, config) => {
+    const secondEyes = data['reviewer_software_development_second_eyes_prompt'] as ReviewSoftwarSecondEyesPromptData | undefined
+    if (secondEyes?.score == null) return { status: RequirementStatus.NOT_APPLICABLE }
     return { status: RequirementStatus.MET }
   }
 }

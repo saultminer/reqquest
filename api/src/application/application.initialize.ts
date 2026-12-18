@@ -51,5 +51,15 @@ export const applicationMigrations: DatabaseMigration[] = [
         `)
       }
     }
+  },
+  {
+    id: '20261218000000',
+    async execute (db) {
+      const existing = new Set(await db.getvals<string>("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'applications'"))
+      // the reviewer asked for this program to go back to review as soon as the programs locking its questions allow it
+      if (!existing.has('reverseRequestedAt')) await db.execute('ALTER TABLE applications ADD COLUMN reverseRequestedAt DATETIME NULL AFTER workflowStage')
+      // JSON array of application ids, written by evaluation: the applications whose locks would leave a reverse with nothing to edit
+      if (!existing.has('computedReverseBlockedBy')) await db.execute('ALTER TABLE applications ADD COLUMN computedReverseBlockedBy TEXT NULL AFTER reverseRequestedAt')
+    }
   }
 ]

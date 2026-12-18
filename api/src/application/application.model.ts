@@ -136,6 +136,8 @@ export class Application {
     this.phase = row.computedPhase
     this.ineligiblePhase = row.computedIneligiblePhase
     this.workflowStageKey = row.workflowStage
+    this.reverseRequested = row.reverseRequestedAt != null
+    this.reverseBlockedByIds = row.computedReverseBlockedBy ? JSON.parse(row.computedReverseBlockedBy) : []
     this.computedStatus = row.computedStatus
     this.rescindedStatus = row.rescindedStatus
     this.status = deriveApplicationStatus(this.computedStatus, this.rescindedStatus)
@@ -221,10 +223,21 @@ export class Application {
   program: ProgramDefinitionProcessed
   authorizationKeys: Record<string, string[]>
   workflowStageKey?: string
+  reverseRequested: boolean
+  reverseBlockedByIds: string[]
   closed: boolean
   appRequestPhase: AppRequestPhase
   appRequestStatus: AppRequestStatusDB
   appRequestComputedStatus: AppRequestStatus
+}
+
+@ObjectType({ description: 'A program on the same appRequest whose locked answers keep another program from being reopened for editing.' })
+export class ReverseBlocker {
+  @Field()
+  programKey!: string
+
+  @Field({ description: 'The title of the blocking program.' })
+  title!: string
 }
 
 @ObjectType()

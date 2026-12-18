@@ -20,6 +20,13 @@
   /** the sentence saying answers the applicant has to correct hold this program, shown while it is not ready */
   export let correctionsText = ''
 
+  /** the reopen button's wording; the caller changes it while a reopen is waiting on other programs */
+  export let reopenLabel = 'Edit program'
+  /** shown while a reopen is waiting: what it is waiting on. Empty otherwise. */
+  export let pendingText = ''
+  /** the programs a waiting reopen is waiting on, for those the reviewer may open */
+  export let pendingLinks: { title: string, href: string }[] = []
+
   const dispatch = createEventDispatcher<{ complete: undefined, reopen: undefined }>()
 
   $: shownBlockers = state === 'notready' ? blockers.filter(group => group.questions.length) : []
@@ -34,6 +41,14 @@
       <p class="completion-heading">{heading}</p>
       {#if detail}<p class="completion-detail">{detail}</p>{/if}
       {#if shownCorrections}<p class="completion-detail">{shownCorrections}</p>{/if}
+      {#if state === 'complete' && pendingText}
+        <p class="completion-detail completion-pending">
+          {pendingText}
+          {#each pendingLinks as link (link.href)}
+            <a class="bx--link" href={link.href}>Open {link.title}</a>
+          {/each}
+        </p>
+      {/if}
       {#each shownBlockers as group (group.programTitle ?? '')}
         <div class="completion-blockers">
           {#if group.programTitle}
@@ -61,7 +76,7 @@
     </div>
     {#if state === 'complete'}
       {#if canReopen}
-        <Button kind="secondary" on:click={() => dispatch('reopen')}>Edit program</Button>
+        <Button kind="secondary" on:click={() => dispatch('reopen')}>{reopenLabel}</Button>
       {/if}
     {:else}
       <Button disabled={state !== 'ready' || !canComplete} on:click={() => dispatch('complete')}>Complete program</Button>
@@ -131,5 +146,10 @@
   .completion-detail {
     font-size: 0.75rem;
     color: var(--cds-text-secondary, #525252);
+  }
+  .completion-pending :global(a.bx--link) {
+    font-size: inherit;
+    text-decoration: underline;
+    margin-left: 0.5rem;
   }
 </style>

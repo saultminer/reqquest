@@ -1,6 +1,6 @@
 {
   "name": "@reqquest/ui",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "overrides": {
     "esrap": "2.3.2"
   },

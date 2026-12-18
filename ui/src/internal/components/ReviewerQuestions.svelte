@@ -429,6 +429,7 @@
   // questions this program is waiting on that are only shown under another program
   $: completionBlockers = sharedPromptBlockers(appRequest.applications, application).map(group => ({
     programTitle: group.programTitle,
+    ineligible: group.ineligible,
     questions: group.questions.map(question => ({
       title: question.title,
       href: group.programKey && question.promptId ? `${resolve(`/requests/${appRequest.id}/approve/${group.programKey}`)}#dt-title-${question.promptId}` : undefined

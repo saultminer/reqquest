@@ -162,6 +162,7 @@ declare module '@reqquest/api' {
       | 'previous_dog_surrender_foster_qual_req'
       | 'previous_dog_surrender_qual_req'
       | 'previous_dogowner_qual_req'
+      | 'project_career_rating_req'
       | 'project_management_opt_out_req'
       | 'rate_future_career_req'
       | 'reccomendation_letter_req'

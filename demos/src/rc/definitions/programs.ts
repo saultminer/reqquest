@@ -102,6 +102,7 @@ const project_management: ProgramDefinition = {
     'assess_organization_req',
     'reccomendation_letter_req',
     'assess_reccomendation_lettern_req',
+    'project_career_rating_req',
     'software_second_review_on_file_req'
   ],
   workflowStages: [

@@ -15,7 +15,7 @@
   /** how many required answers are still outstanding, shown while the program is not ready */
   export let requiredCount = 0
   // questions that hold this program back but are answered on another program, grouped by that program.
-  export let blockers: { programTitle?: string, questions: { title: string, href?: string }[] }[] = []
+  export let blockers: { programTitle?: string, ineligible?: boolean, questions: { title: string, href?: string }[] }[] = []
 
   /** the sentence saying answers the applicant has to correct hold this program, shown while it is not ready */
   export let correctionsText = ''
@@ -52,7 +52,7 @@
       {#each shownBlockers as group (group.programTitle ?? '')}
         <div class="completion-blockers">
           {#if group.programTitle}
-            <p>Program &ldquo;{group.programTitle}&rdquo; has {group.questions.length} shared {group.questions.length === 1 ? 'question' : 'questions'}:</p>
+            <p>Program &ldquo;{group.programTitle}&rdquo;{group.ineligible ? ' (ineligible)' : ''} has {group.questions.length} shared {group.questions.length === 1 ? 'question' : 'questions'}:</p>
           {:else}
             <p>{group.questions.length === 1 ? 'Another shared question:' : 'Other shared questions:'}</p>
           {/if}

@@ -1,6 +1,6 @@
 import { uiRegistry } from '$local'
 import { reviewerRequirementTypes, type PromptDataLegion, type ReviewData } from '$internal'
-import { enumPromptVisibility, enumRequirementStatus, enumRequirementType, type PromptDefinition, type PromptVisibility, type RequirementStatus, type RequirementType } from '@reqquest/ui'
+import { enumApplicationStatus, enumPromptVisibility, enumRequirementStatus, enumRequirementType, type ApplicationStatus, type PromptDefinition, type PromptVisibility, type RequirementStatus, type RequirementType } from '@reqquest/ui'
 
 export type CoalescedAppRequest = ReturnType<typeof coalesceAppRequestPrompts>
 
@@ -38,12 +38,14 @@ export const coalesceAppRequestPrompts =(appRequest: NonNullable<ReviewData>, pr
     applications: coalescedApplications ?? []
   }
 } 
-type BlockerPrompt = { id: string, key: string, title: string, answered: boolean, optOut: boolean, noDisplay: boolean, visibility: PromptVisibility }
-type BlockerApplication = { programKey: string, title: string, requirements: { type: RequirementType, status: RequirementStatus, blame?: string[] | null, prompts: BlockerPrompt[] }[] }
+type BlockerPrompt = { id: string, key: string, title: string, answered: boolean, optOut: boolean, noDisplay: boolean, visibility: PromptVisibility, moot?: boolean | null }
+type BlockerApplication = { programKey: string, title: string, status?: ApplicationStatus | null, requirements: { type: RequirementType, status: RequirementStatus, blame?: string[] | null, prompts: BlockerPrompt[] }[] }
 export interface SharedPromptBlockerGroup {
   /** absent when no program in the loaded data shows the question: the viewer may not open that program, or it is not on this request */
   programKey?: string
   programTitle?: string
+  /** the named program is out of the running and is named only because no program still in play shows the question */
+  ineligible?: boolean
   questions: { key: string, title: string, promptId?: string }[]
 }
 
@@ -68,19 +70,25 @@ export function sharedPromptBlockers (applications: BlockerApplication[], applic
   }
   if (!waitingOn.size) return []
 
-  // the first appearance on the request is the row every program shares, so prefer sending the reviewer there
+  // A program that is still in play comes first: an ineligible program's copy of the question is moot there, and evaluation does not
+  // count it as the request's first appearance, so going by visibility alone would name it ahead of an eligible program that shows the
+  // same question. Within each, the first appearance on the request is the row every program shares, so prefer sending the reviewer there.
   const preference = [enumPromptVisibility.AVAILABLE, enumPromptVisibility.REQUEST_DUPE] as PromptVisibility[]
+  type Home = { application: BlockerApplication, prompt: BlockerPrompt }
+  const inPlay = (home: Home) => home.application.status !== enumApplicationStatus.INELIGIBLE && !home.prompt.moot
+  const pick = (homes: Home[]) => preference.map(visibility => homes.find(h => h.prompt.visibility === visibility)).find(h => h != null) ?? homes[0]
   const groups = new Map<string, SharedPromptBlockerGroup>()
   const homeless: SharedPromptBlockerGroup = { questions: [] }
   for (const [key, hidden] of waitingOn) {
-    const homes = applications.filter(a => a.programKey !== application.programKey).flatMap(a =>
+    const homes: Home[] = applications.filter(a => a.programKey !== application.programKey).flatMap(a =>
       a.requirements.flatMap(r => r.prompts.filter(p => p.key === key && isDisplayablePrompt(p)).map(prompt => ({ application: a, prompt }))))
-    const home = preference.map(visibility => homes.find(h => h.prompt.visibility === visibility)).find(h => h != null) ?? homes[0]
+    // only when no program in play shows it does an ineligible one get named: its row can still be answered, and it is the only place to do so
+    const home = pick(homes.filter(inPlay)) ?? pick(homes)
     if (!home) {
       homeless.questions.push({ key, title: hidden.title })
       continue
     }
-    if (!groups.has(home.application.programKey)) groups.set(home.application.programKey, { programKey: home.application.programKey, programTitle: home.application.title, questions: [] })
+    if (!groups.has(home.application.programKey)) groups.set(home.application.programKey, { programKey: home.application.programKey, programTitle: home.application.title, ineligible: !inPlay(home), questions: [] })
     groups.get(home.application.programKey)!.questions.push({ key, title: home.prompt.title, promptId: home.prompt.id })
   }
   return [...groups.values(), ...(homeless.questions.length ? [homeless] : [])]

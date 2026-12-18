@@ -1,5 +1,5 @@
 import { RequirementDefinition, RequirementStatus, RequirementType } from '@reqquest/api'
-import { AssessAttentionDetailData, AssessCommunicationData, AssessOrganizationData, CommunicationData, OrganizationData, OptOutData, ReviewSoftwarSecondEyesPromptData } from '../models'
+import { AssessAttentionDetailData, AssessCommunicationData, AssessOrganizationData, CommunicationData, OrganizationData, OptOutData, RateFutureCareerPromptData, ReviewSoftwarSecondEyesPromptData } from '../models'
 
 export const project_management_opt_out_req: RequirementDefinition = {
   type: RequirementType.QUALIFICATION,
@@ -94,6 +94,31 @@ export const assess_organization_req: RequirementDefinition = {
   resolve: (data, config) => {
     const writtenAutomationData = data['assess_organization_prompt'] as AssessOrganizationData
     if (writtenAutomationData?.demonstrateOrganization == null) return { status: RequirementStatus.PENDING }
+    return { status: RequirementStatus.MET }
+  }
+}
+
+/**
+ * Cross-program dependency lab, second half: this program asks the same reviewer question Operations & Infrastructure
+ * does, so a request can have two programs showing `rate_future_career_prompt`. Application Management & Support's
+ * operations_career_rating_req waits on that question without showing it, and its "Complete program tasks" panel has
+ * to send the reviewer to a program still in play - with Operations & Infrastructure ineligible, that is this one.
+ * Off unless a period turns it on, so it does not add a question to requests in the seeded periods.
+ */
+export const project_career_rating_req: RequirementDefinition = {
+  type: RequirementType.APPROVAL,
+  key: 'project_career_rating_req',
+  title: 'Rate career interest',
+  navTitle: 'Rate career interest',
+  description: 'Rate the applicant\'s career response for Project Management',
+  promptKeys: ['rate_future_career_prompt'],
+  configuration: {
+    default: { rateCareerInterest: false }
+  },
+  resolve: (data, config) => {
+    if (!config?.rateCareerInterest) return { status: RequirementStatus.NOT_APPLICABLE }
+    const rating = data['rate_future_career_prompt'] as RateFutureCareerPromptData | undefined
+    if (rating?.scoreInterestInCareer == null) return { status: RequirementStatus.PENDING }
     return { status: RequirementStatus.MET }
   }
 }

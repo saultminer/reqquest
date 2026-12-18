@@ -28,6 +28,14 @@ async function promptsByKey (graphql: Graphql, appRequestId: number, key: string
   return prompts
 }
 
+type PromptRow = { id: number, visibility: string, moot: boolean }
+async function rowsByKey (graphql: Graphql, appRequestId: number, key: string) {
+  const response = await graphql<{ appRequests: { applications: { requirements: { prompts: (PromptRow & { key: string })[] }[] }[] }[] }>(`
+    query ($ids: [ID!]) { appRequests(filter: { ids: $ids }) { applications { requirements { prompts { id key visibility moot } } } } }
+  `, { ids: [appRequestId] })
+  return response.appRequests[0].applications.flatMap(a => a.requirements.flatMap(r => r.prompts.filter(p => p.key === key)))
+}
+
 test.describe.serial('Reviewer-initiated corrections reach the applicant when the request is returned', { tag: '@default' }, () => {
   const stamp = Date.now()
   const periodName = `Corrections Period ${stamp}`
@@ -131,13 +139,54 @@ test.describe.serial('Reviewer-initiated corrections reach the applicant when th
     await card.getByText('Make corrections').click()
     await expect(applicantPage).toHaveURL(new RegExp(`/requests/${appRequestId}/apply/(${vaccines.map(p => p.id).join('|')})$`))
     await expect(applicantPage.getByText(vaccineReason)).toBeVisible()
+    await expect(applicantPage.getByText('Page not Found')).toHaveCount(0)
+
+    // a shared prompt has a row per requirement that uses it and the navigation shows one; a link to any of them opens the question
+    for (const prompt of vaccines) {
+      await applicantPage.goto(`/requests/${appRequestId}/apply/${prompt.id}`)
+      await expect(applicantPage.getByText(vaccineReason)).toBeVisible()
+      await expect(applicantPage.getByText('Page not Found')).toHaveCount(0)
+    }
+    // a row that is not on the request is still an error
+    await applicantPage.goto(`/requests/${appRequestId}/apply/999999999`)
+    await expect(applicantPage.getByText('Page not Found')).toBeVisible()
   })
 
-  test('Applicant - a correction the applicant causes shows immediately', async ({ applicantRequest }) => {
+  test('Applicant - a link to a duplicate row of a shared prompt opens the row the navigation shows', async ({ applicantRequest, applicantPage }) => {
+    // which_state_prompt is read by both programs, so it has a row under each: the first is the one the navigation
+    // carries (AVAILABLE) and the other is a duplicate (REQUEST_DUPE) that used to show a 404 inside the apply layout
+    const rows = await rowsByKey(applicantRequest.graphql, appRequestId, 'which_state_prompt')
+    const shown = rows.filter(r => r.visibility === 'AVAILABLE')
+    const dupes = rows.filter(r => r.visibility !== 'AVAILABLE')
+    expect(shown, JSON.stringify(rows)).toHaveLength(1)
+    expect(dupes.length, JSON.stringify(rows)).toBeGreaterThan(0)
+    for (const dupe of dupes) {
+      expect(dupe.id).not.toEqual(shown[0].id)
+      await applicantPage.goto(`/requests/${appRequestId}/apply/${dupe.id}`)
+      await expect(applicantPage).toHaveURL(new RegExp(`/requests/${appRequestId}/apply/${shown[0].id}$`))
+      await expect(applicantPage.locator('#prompt-title')).toBeVisible()
+      await expect(applicantPage.getByText('Page not Found')).toHaveCount(0)
+    }
+  })
+
+  test('Applicant - a correction the applicant causes shows immediately', async ({ applicantRequest, applicantPage }) => {
     const [state] = await promptsByKey(applicantRequest.graphql, appRequestId, 'which_state_prompt')
     await expectAction(applicantRequest.graphql, 'updatePrompt', updatePromptMutation, { promptId: state.id, data: { state: 'WA', stateName: 'Washington' } })
 
     const yard = await promptsByKey(applicantRequest.graphql, appRequestId, 'have_yard_prompt')
     expect(yard.some(p => p.invalidated && p.invalidatedReason === yardReason), JSON.stringify(yard)).toEqual(true)
+
+    // have_yard_prompt has a duplicate row too (a PREQUAL and a QUALIFICATION requirement read it), and now it is
+    // invalidated: whichever row a link names, the applicant lands on the question and never on a 404
+    const yardRows = await rowsByKey(applicantRequest.graphql, appRequestId, 'have_yard_prompt')
+    expect(new Set(yardRows.map(r => r.id)).size, JSON.stringify(yardRows)).toBeGreaterThan(1)
+    const yardShown = yardRows.find(r => r.visibility === 'AVAILABLE')
+    expect(yardShown, JSON.stringify(yardRows)).toBeDefined()
+    for (const row of yardRows) {
+      await applicantPage.goto(`/requests/${appRequestId}/apply/${row.id}`)
+      await expect(applicantPage).toHaveURL(new RegExp(`/requests/${appRequestId}/apply/${yardShown!.id}$`))
+      await expect(applicantPage.getByText(yardReason)).toBeVisible()
+      await expect(applicantPage.getByText('Page not Found')).toHaveCount(0)
+    }
   })
 })

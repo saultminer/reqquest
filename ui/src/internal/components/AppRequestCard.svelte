@@ -25,6 +25,7 @@
     ? { ...baseStatusInfo, tags: [{ label: 'Corrections needed', type: 'magenta' as const }], description: `The reviewer has asked for ${corrections.length === 1 ? 'a correction' : 'corrections'} before review can finish. Only the requested answers can be changed.`, waitingOn: 'Applicant' }
     : baseStatusInfo
   $: hideProgramStatuses = request.status === 'CANCELLED' || request.status === 'WITHDRAWN'
+  // this may be a row of a shared prompt that the apply navigation does not show, the prompt route redirects it to the one it does
   $: firstInvalidatedPrompt = promptsNeedingCorrection(request.applications
     .flatMap(app => app.requirements)
     .flatMap(req => req.prompts))[0]

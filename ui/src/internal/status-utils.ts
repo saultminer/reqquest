@@ -474,6 +474,40 @@ export const submissionRequirementTypes = new Set<RequirementType>([
   enumRequirementType.POSTQUAL
 ])
 
+type ApplyNavPrompt = { id: string, key: string, answered: boolean, invalidated: boolean, visibility: PromptVisibility, moot: boolean, optOut?: boolean | null }
+
+/** A prequal prompt the applicant still has to deal with. While one exists the apply navigation offers prequal prompts only. */
+export function isOutstandingPrequalPrompt (p: Pick<ApplyNavPrompt, 'answered' | 'invalidated' | 'visibility' | 'moot'>) {
+  return (!p.answered || p.invalidated) && applicantVisiblePromptVisibilities.has(p.visibility) && !p.moot
+}
+
+export function applyNavStructure<P extends ApplyNavPrompt, A extends { requirements: { type: RequirementType, prompts: P[] }[] }> (nav: {
+  prequalPrompts: P[]
+  postqualPrompts: P[]
+  applicationsForNav: A[]
+}) {
+  const outstandingPrequal = nav.prequalPrompts.find(isOutstandingPrequalPrompt)
+  const gated = outstandingPrequal != null
+  return {
+    prequal: nav.prequalPrompts,
+    outstandingPrequal,
+    applications: gated
+      ? []
+      : nav.applicationsForNav.map(application => ({
+          application,
+          prompts: application.requirements
+            .filter(r => submissionRequirementTypes.has(r.type))
+            .flatMap(r => r.prompts.filter(p => !p.optOut))
+        })),
+    postqual: gated ? [] : nav.postqualPrompts
+  }
+}
+
+export function applyNavPrompts<P extends ApplyNavPrompt> (nav: Parameters<typeof applyNavStructure<P, { requirements: { type: RequirementType, prompts: P[] }[] }>>[0]): P[] {
+  const structure = applyNavStructure(nav)
+  return [...structure.prequal, ...structure.applications.flatMap(a => a.prompts), ...structure.postqual]
+}
+
 export const applicantRequirementTypes = new Set<RequirementType>([
   enumRequirementType.PREQUAL,
   enumRequirementType.POSTQUAL,

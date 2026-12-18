@@ -4,7 +4,7 @@
   import { writable } from 'svelte/store'
   import { resolve } from '$app/paths'
   import { page } from '$app/stores'
-  import { applicantVisiblePromptVisibilities, submissionRequirementTypes } from '$internal'
+  import { applyNavStructure } from '$internal'
   import { enumRequirementType } from '@reqquest/ui'
   import type { LayoutData } from './$types'
 
@@ -17,7 +17,8 @@
     let prevHref: string | undefined
     let foundCurrent = false
     let lastprompt: string | undefined
-    for (const prompt of prequalPrompts) {
+    const structure = applyNavStructure({ prequalPrompts, postqualPrompts, applicationsForNav })
+    for (const prompt of structure.prequal) {
       if (foundCurrent) {
         nextHref = resolve(`/requests/${appRequestForExport.id}/apply/${prompt.id}`)
         foundCurrent = false
@@ -40,8 +41,7 @@
         substeps: []
       })
     }
-    const outstandingPrequal = prequalPrompts.find(p =>
-      (!p.answered || p.invalidated) && applicantVisiblePromptVisibilities.has(p.visibility) && !p.moot)
+    const outstandingPrequal = structure.outstandingPrequal
     if (outstandingPrequal) {
       nextHref = resolve(`/requests/${appRequestForExport.id}/apply/${outstandingPrequal.id}`)
     } else {
@@ -76,37 +76,33 @@
       }
       navItems.push(programReview)
       let pastProgramReview = false
-      for (const application of applicationsForNav) {
+      for (const { application, prompts } of structure.applications) {
         const substeps: StepItem[] = []
         lastprompt = undefined
-        for (const requirement of application.requirements) {
-          if (!submissionRequirementTypes.has(requirement.type)) continue
-          for (const prompt of requirement.prompts) {
-            if (prompt.optOut) continue
-            if (foundCurrent) {
-              nextHref = resolve(`/requests/${appRequestForExport.id}/apply/${prompt.id}`)
-              foundCurrent = false
-            }
-            if ($page.params.promptId === prompt.id) {
-              pastProgramReview = true
-              foundCurrent = true
-              if (lastprompt) prevHref = resolve(`/requests/${appRequestForExport.id}/apply/${lastprompt}`)
-              else prevHref = resolve(`/requests/${appRequestForExport.id}/apply/programs`)
-            }
-            lastprompt = prompt.id
-            substeps.push({
-              id: `prompt${prompt.id}`,
-              label: prompt.navTitle,
-              href: resolve(`/requests/${appRequestForExport.id}/apply/${prompt.id}`),
-              type: $page.params.promptId === prompt.id
-                ? 'current'          
-                : prompt.answered && !prompt.invalidated
-                  ? 'complete' 
-                  : prompt.answered && prompt.invalidated
-                    ? 'warning'
-                    : 'available'
-            })
+        for (const prompt of prompts) {
+          if (foundCurrent) {
+            nextHref = resolve(`/requests/${appRequestForExport.id}/apply/${prompt.id}`)
+            foundCurrent = false
           }
+          if ($page.params.promptId === prompt.id) {
+            pastProgramReview = true
+            foundCurrent = true
+            if (lastprompt) prevHref = resolve(`/requests/${appRequestForExport.id}/apply/${lastprompt}`)
+            else prevHref = resolve(`/requests/${appRequestForExport.id}/apply/programs`)
+          }
+          lastprompt = prompt.id
+          substeps.push({
+            id: `prompt${prompt.id}`,
+            label: prompt.navTitle,
+            href: resolve(`/requests/${appRequestForExport.id}/apply/${prompt.id}`),
+            type: $page.params.promptId === prompt.id
+              ? 'current'          
+              : prompt.answered && !prompt.invalidated
+                ? 'complete' 
+                : prompt.answered && prompt.invalidated
+                  ? 'warning'
+                  : 'available'
+          })
         }
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- it can definitely be both true and false, typescript is doing something crazy
         if (foundCurrent) {
@@ -130,7 +126,7 @@
         }
       }
       lastprompt = undefined
-      for (const prompt of postqualPrompts) {
+      for (const prompt of structure.postqual) {
         if (foundCurrent) {
           nextHref = resolve(`/requests/${appRequestForExport.id}/apply/${prompt.id}`)
           foundCurrent = false
